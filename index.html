@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>등산코스 만들기</title>
+<meta name="description" content="다녀온 산길을 그림 블록으로 짜고 3D로 걸어 보는 등산코스 만들기. 누구나 바로 쓸 수 있고, 코스와 사진은 내 기기에만 저장돼요.">
+<meta property="og:title" content="한국의 산, 등산코스 만들기"><meta property="og:description" content="다녀온 산길을 그림 블록으로 짜고 3D로 걸어 보세요.">
+<meta name="theme-color" content="#256c93"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="등산코스"><meta name="referrer" content="no-referrer">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon-180.png"><link rel="stylesheet" href="fonts.css">
+<script src="app.js"></script>
+
+<meta name="viewport" content="width=device-width,initial-scale=1">
+
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#13232b);--ink:light-dark(#15313a,#eef6f5);--soft:light-dark(#4b6570,#a9c0c6);--line:light-dark(#c9d8dc,#35505a);--key:light-dark(#edf4f5,#20363f);--pink:light-dark(#c92f69,#ff8db5);--onpink:light-dark(#fff,#2b0a18);
+--sky:light-dark(#a6dcf2,#17384c);--m1:light-dark(#8cc6dc,#1d4557);--m2:light-dark(#69adc0,#1b4c57);--m3:light-dark(#4b9387,#174a48);--m4:light-dark(#357a5c,#123d35)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow:hidden;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr)}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:12px;background:var(--key);padding:0 14px;cursor:pointer;touch-action:manipulation;white-space:nowrap}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:10px 16px}
+h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#name{flex:1 1 240px;font:400 30px/1.2 Jua,"Apple SD Gothic Neo",sans-serif;border:0;border-bottom:2px dashed var(--line);background:none;padding:4px 2px;border-radius:0;height:48px}
+nav{display:flex;gap:8px;flex-wrap:wrap}
+main{position:relative;overflow:hidden;background:var(--sky)}
+#bg{position:absolute;inset:0;width:100%;height:100%}
+#scr{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain}
+#board{position:relative;margin:0 auto;min-height:100%}
+#link{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.b{position:absolute;left:0;top:0;padding:0;background:none;border-radius:10px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:transform .22s;display:block;min-height:0}
+.b svg,.p svg{display:block;width:100%;pointer-events:none}
+.b .art{display:block;overflow:hidden;border-radius:8px 8px 0 0;box-shadow:0 5px 0 #0003}
+.b .lip{display:flex;align-items:center;justify-content:center;flex-direction:column;height:var(--lip,26px);background:#fff8e6;color:#3a2a17;font:400 15px/1 Jua,"Apple SD Gothic Neo",sans-serif;border-radius:0 0 8px 8px;box-shadow:inset 0 -4px 0 #dcc79c,0 4px 0 #0003;padding:0 4px 3px;overflow:hidden}
+.b .lip small{font-size:14px;line-height:1.25;color:#8a2f1d;white-space:nowrap}.b .lip small:empty{display:none}.b.sel .lip small{color:inherit}
+.f{display:flex;align-items:center;gap:4px;height:44px;border:2px solid var(--line);border-radius:12px;padding:0 10px 0 4px;color:var(--soft);white-space:nowrap}.f:focus-within{border-color:var(--pink)}.f input{width:50px;height:36px;border:0;background:none;text-align:right;color:var(--ink);font-size:16px;outline:0}#legs{display:flex;gap:8px;flex:1 1 100%}
+#sum{font:400 20px/1.3 Jua,"Apple SD Gothic Neo",sans-serif;margin:0;flex:1 1 100%;white-space:pre-line}
+.b .lip span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.3}
+.b::before,.b::after{content:"";position:absolute;top:-6px;width:20%;height:8px;border-radius:4px 4px 0 0;background:#fff8e6;box-shadow:inset 0 -3px 0 #dcc79c}
+.b::before{left:18%}.b::after{right:18%}
+.b.sel{z-index:3}.b.sel .art{outline:4px solid #ff4f8f;outline-offset:-4px}.b.sel .lip{background:#ff4f8f;color:#2b0a18;box-shadow:inset 0 -4px 0 #cf2e69}
+.b.gone{opacity:.25}
+.slot{position:absolute;left:0;top:0;border:3px dashed #fff;border-radius:10px;background:#ffffffb8;color:#0f2f3a;font:400 16px/1.25 Jua,sans-serif;display:grid;place-items:center;text-align:center;padding:4px;white-space:normal}.slot.aim{border-color:#ff4f8f;background:#ffe3ee}
+.b .art,.b .lip{position:relative}.sign{position:absolute;left:50%;bottom:2px;transform:translateX(-50%);max-width:96%;height:20px;padding:0 8px;border-radius:4px;background:#6b4326;color:#fff8e6;box-shadow:inset 0 0 0 1px #a86f3f;font:400 14px/20px Jua,"Apple SD Gothic Neo",sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sign.tight{font-size:12px;padding:0 4px}.sign.ask{background:#fff8e6e6;color:#5d3a20;box-shadow:none}.long{font-size:12px!important;line-height:1.05!important;white-space:normal!important;word-break:keep-all}.carve{font-weight:700;font-family:Jua,sans-serif;text-anchor:middle}
+#tiles,#slots{position:absolute;inset:0}#tiles{pointer-events:none}#tiles .b{pointer-events:auto}
+#ghost{position:fixed;left:0;top:0;z-index:20;pointer-events:none;width:110px;border-radius:10px;overflow:hidden;box-shadow:0 10px 24px #0006}
+#ghost svg{display:block;width:100%}
+#tray{padding:8px 0 10px;display:grid;gap:6px}
+#bar{padding:0 16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;min-height:44px}
+#say{margin:0;color:var(--soft);flex:1 1 200px}
+#high{flex:0 1 100px}#note{flex:1 1 130px}#note,#high{height:44px;border:2px solid var(--line);border-radius:12px;background:var(--bg);padding:0 12px;font-size:16px}
+#bar .del{background:var(--pink);color:var(--onpink)}
+#pal{display:grid;grid-template-rows:auto auto;grid-auto-flow:column;grid-auto-columns:98px;gap:8px;overflow-x:auto;padding:4px 16px 6px}
+.p{padding:0;min-height:0;overflow:hidden;font:400 14px/1.2 Jua,"Apple SD Gothic Neo",sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;border-radius:10px}
+.p span{display:block;padding:6px 0 7px;font-size:13.5px;white-space:nowrap}
+@media(hover:hover){.p:hover{background:var(--pink);color:var(--onpink)}}
+@media(min-width:980px){
+body{grid-template:auto minmax(0,1fr)/minmax(0,1fr) 420px}header{grid-column:1/-1}
+#tray{align-content:start;grid-template-rows:auto minmax(0,1fr);padding-top:14px}
+#bar{min-height:190px;align-content:start}#say{flex-basis:100%}
+#pal{grid-template:none;grid-auto-rows:max-content;grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:repeat(4,minmax(0,1fr));overflow:auto;align-content:start}}
+@media(max-width:979px){.pick #pal{grid-template-rows:auto}}
+@media(max-width:600px){#legs{gap:6px}#legs .f{flex:1 1 0;padding-right:8px}#legs .f input{flex:1;width:20px}#sum{font-size:18px}header{padding:6px 12px;gap:6px}#name{font-size:24px;height:42px;flex-basis:100%}nav{flex-wrap:nowrap;width:100%;gap:6px}nav button{padding:0 6px;flex:1 1 auto;font-size:15px}#bar{padding:0 12px;gap:6px}#bar button{padding:0 7px;flex:1 1 auto;font-size:15px}#pal{padding-inline:12px;grid-auto-columns:92px}.b .lip{font-size:14px}#note{flex:1 1 60%}}
+dialog{border:0;border-radius:18px;background:var(--bg);color:var(--ink);width:min(480px,92vw);max-height:82vh;padding:20px}
+dialog::backdrop{background:#0b1f28aa}
+dialog h2{font:400 26px/1.2 Jua,sans-serif;margin:0 0 4px}dialog p{margin:0 0 12px;color:var(--soft)}
+#dlg{width:100vw;height:100dvh;max-width:none;max-height:none;border-radius:0;padding:0;margin:0;background:var(--sky);overflow:auto}#dlg #hb{position:fixed;inset:0;width:100%;height:100%}
+#home{position:relative;max-width:1240px;margin:0 auto;padding:clamp(20px,4vw,48px) max(16px,4vw)}.hd{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:end;justify-content:space-between;margin-bottom:22px}#dh{font-size:clamp(34px,6vw,52px);line-height:1.05;outline:0}.hd p{margin:6px 0 0;color:var(--ink)}.hd .row{justify-content:flex-start}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:18px}.card{background:var(--bg);border-radius:14px;overflow:hidden;box-shadow:0 5px 0 #0003;display:flex;flex-direction:column}.card .o{display:block;width:100%;padding:0;background:none;border-radius:0;text-align:left;white-space:normal}.card .o:focus-visible{outline-offset:-4px}
+.cov{display:block;aspect-ratio:16/10;background:#33464d center/cover;overflow:hidden}.cov svg{display:block;width:100%;height:100%}.card b{display:block;font:400 22px/1.25 Jua,"Apple SD Gothic Neo",sans-serif;padding:12px 14px 0;overflow-wrap:anywhere}.card small{display:block;font-size:15px;color:var(--soft);padding:2px 14px 10px}.card .row{padding:0 12px 12px;margin-top:auto;justify-content:flex-start}.card .row button{font-size:15px;padding:0 12px}.card.now{outline:3px solid var(--pink)}
+.row{display:flex;gap:8px;justify-content:space-between}.go{background:var(--pink);color:var(--onpink)}
+#exd{width:min(640px,94vw);max-height:94dvh;overflow:auto}#title{width:100%;height:46px;border:2px solid var(--line);border-radius:12px;background:var(--bg);padding:0 12px;font:400 20px Jua,sans-serif}#pvb{margin:12px 0 6px;height:min(46vh,420px);background:var(--key);border-radius:12px;overflow:hidden}#pv{width:100%;height:100%;object-fit:contain;display:block}#exs{min-height:24px;margin:0 0 6px}#png{width:100%;margin-bottom:8px}.row{flex-wrap:wrap}#exd .row button{flex:1 1 auto}
+.ph{position:absolute;right:4px;top:4px;width:38px;height:38px;border:2px solid #fff;border-radius:6px;background:#33464d center/cover;box-shadow:0 1px 4px #0006}.ph.left{right:auto;left:4px}.ph.big{left:11.7%;right:auto;top:8%;width:76.6%;height:50%;border:0;border-radius:3px;box-shadow:none}
+.ph.vid::before{content:"";position:absolute;left:50%;top:50%;width:22px;height:22px;transform:translate(-50%,-50%);border-radius:50%;background:#000a}.ph.vid::after{content:"";position:absolute;left:50%;top:50%;transform:translate(-35%,-50%);border:6px solid transparent;border-left:9px solid #fff;border-right:0}
+.b .cnt{position:absolute;right:3px;bottom:3px;background:#15313a;color:#fff;border-radius:8px;font:600 13px/16px "IBM Plex Sans KR",sans-serif;padding:0 5px}
+#vw{width:min(900px,96vw);max-height:94dvh;padding:16px}#vb{height:min(62dvh,600px);background:#0e1a20;border-radius:12px;overflow:hidden;margin:8px 0;display:grid;place-items:center}#vb>*{width:100%;height:100%;object-fit:contain;display:block}#vw .top{display:flex;gap:12px;align-items:baseline;justify-content:space-between}#vc{color:var(--soft)}#ve{margin:0 0 8px}#ve:empty{display:none}#vw .row button{flex:1 1 auto}
+#cb{position:absolute;left:12px;top:12px;z-index:6;display:flex;align-items:center;gap:8px;background:var(--bg);box-shadow:0 3px 0 #0003;border-radius:24px;padding:0 14px}#faces{display:flex}#faces:empty{display:none}#faces i{width:32px;height:32px;margin-left:-8px;border-radius:50%;border:2px solid var(--bg);background:#bfe6f5 50% 9%/150% no-repeat}#faces i:first-child{margin-left:-6px}
+#crew{position:absolute;left:0;top:0;z-index:4;pointer-events:none;transition:transform .7s ease-in-out}#crew img{position:absolute;bottom:0;filter:drop-shadow(0 1px 1px #0005)}#crew b{position:absolute;right:-8px;top:-8px;background:#15313a;color:#fff;border-radius:9px;font-size:13px;line-height:18px;padding:0 6px}
+#pd{width:min(620px,96vw);max-height:94dvh;overflow:auto}#pl{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:12px;margin-bottom:14px}.pp{background:var(--key);border-radius:14px;overflow:hidden}.pp.on{outline:3px solid var(--pink);outline-offset:-3px}.pt{display:block;width:100%;background:none;padding:10px 6px 4px;white-space:normal}.pt img{display:block;height:112px;margin:0 auto 6px}.pp:not(.on) img{opacity:.45}.pt b{display:block;font:400 18px/1.25 Jua,sans-serif;overflow-wrap:anywhere}.pt small{font-size:14px;color:var(--soft)}.pp .row{flex-wrap:nowrap;gap:0;justify-content:center}.pp .row button{background:none;padding:0 8px;font-size:15px;text-decoration:underline;text-underline-offset:3px}#pb{margin-bottom:12px}
+#pg{display:flex;gap:16px;align-items:center;justify-content:center;margin:8px 0 12px}#cw{flex:0 1 300px}#cut{display:block;width:100%;height:auto;border-radius:12px;touch-action:none;cursor:grab}#cut:focus-visible{outline:3px solid var(--pink)}#cw label{display:block;font-size:15px;line-height:1.4;margin-top:8px}#zm{width:100%;height:36px;accent-color:var(--pink);margin:0}#pw{flex:0 1 130px}#pre{display:block;width:100%;height:auto}#pf{width:100%;margin-bottom:10px}#who{width:100%;height:46px;border:2px solid var(--line);border-radius:12px;background:var(--bg);padding:0 12px;font-size:16px;margin-bottom:12px}#hats{justify-content:flex-start}#hats button{flex:1 1 auto}#hats [aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--pink)}#cols{display:flex;gap:10px;margin:12px 0}#cols button{width:44px;padding:0;border-radius:50%}#cols [aria-pressed=true]{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--pink)}#eh{margin:0}
+@media(max-height:900px){#cw{flex-basis:220px}#pw{flex-basis:100px}#pg{margin-top:0}}
+.crowd{display:flex;padding:0 14px 10px}.crowd i{width:36px;height:36px;margin-right:-6px;border-radius:50%;border:2px solid var(--bg);background:#bfe6f5 50% 9%/150% no-repeat}
+#toast{pointer-events:none;position:fixed;left:50%;top:12px;transform:translateX(-50%);background:#15313a;color:#fff;border-radius:12px;padding:10px 16px;z-index:9;width:max-content;max-width:90%}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+#ind{width:min(460px,94vw)}#ind ol{margin:0 0 14px;padding-left:24px;line-height:1.7}#ind p b{color:var(--ink)}
+.card .row .go{flex:1 1 100%}
+@media(max-width:700px){header nav{overflow-x:auto;overscroll-behavior-x:contain}header nav button{flex:none!important}#go3{order:-1}}
+</style></head><body>
+<header><h1>등산코스 블록 맞추기</h1>
+<input id="name" aria-label="코스 이름" placeholder="코스 이름을 적어 주세요" maxlength="40" autocomplete="off">
+<nav><button id="undo">되돌리기</button><button id="redo">다시 하기</button><button id="out">내보내기</button><button id="go3" class="go">3D로 걷기</button><button id="mine">내 코스</button><button id="new">새 코스</button></nav></header>
+<main><svg id="bg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+<path fill="var(--m1)" d="M0 40C8 36 14 22 22 20S34 34 42 30 56 9 64 8 78 30 86 27 96 20 100 21V100H0Z"/>
+<path fill="var(--m2)" d="M0 56C10 54 16 40 26 40S44 58 54 52 70 34 80 36 94 50 100 48V100H0Z"/>
+<path fill="var(--m3)" d="M0 66C12 60 22 66 34 70S58 62 70 60 90 70 100 66V100H0Z"/>
+<path fill="var(--m4)" d="M0 86C16 78 30 84 48 87S82 78 100 84V100H0Z"/></svg>
+<div id="scr"><div id="board"><svg id="link" aria-hidden="true"></svg><div id="slots"></div><div id="tiles"></div><div id="crew" aria-hidden="true" hidden></div></div></div>
+<button id="cb"><span id="faces"></span><span id="cl"></span></button><div id="toast" role="status" hidden></div></main>
+<section id="tray" aria-label="블록 고르기"><div id="bar">
+<p id="sum" hidden></p><p id="say" aria-live="polite"></p>
+<input id="note" aria-label="이 블록의 이름" placeholder="이름 붙이기 (예: 용소폭포)" maxlength="16" autocomplete="off" hidden><input id="high" aria-label="높이 미터" placeholder="높이 (m)" inputmode="numeric" maxlength="5" autocomplete="off" hidden>
+<div id="legs" hidden><label class="f"><input id="km" inputmode="decimal" autocomplete="off" aria-label="이 구간 거리, 킬로미터" placeholder="거리">km</label><label class="f"><input id="hr" inputmode="numeric" autocomplete="off" aria-label="이 구간 걸리는 시간, 시간" placeholder="0">시간</label><label class="f"><input id="mi" inputmode="numeric" autocomplete="off" aria-label="이 구간 걸리는 시간, 분" placeholder="0">분</label></div><button id="br" class="go" hidden></button><button id="pic" hidden>사진 넣기</button><button id="prev" hidden>한 칸 앞</button><button id="next" hidden>한 칸 뒤</button><button id="dup" hidden>하나 더</button><button id="del" class="del" hidden>빼기</button></div>
+<div id="pal"></div></section>
+<dialog id="dlg" aria-labelledby="dh"><div id="home"><div class="hd"><div><h2 id="dh" tabindex="-1" autofocus>나의 등산코스</h2><p>코스와 사진은 이 기기에만 저장돼요. 다른 사람은 볼 수 없어요.</p></div><div class="row"><button id="hn" class="go">새 코스 만들기</button><button id="open">코스 파일 열기</button><button id="ex">보기 코스</button><button id="ins">앱으로 설치</button><button id="tellf">친구에게 알리기</button><button id="close">만들던 코스로</button></div></div><div id="list"></div></div><input type="file" id="pick" accept=".json,application/json" hidden></dialog>
+<dialog id="exd" aria-labelledby="eh"><h2 id="eh" tabindex="-1" autofocus style="outline:0">내보내기</h2><label for="title">제목</label><input id="title" maxlength="40" autocomplete="off" placeholder="나의 등산코스"><div id="pvb"><img id="pv" alt="" hidden></div><p id="exs" role="status"></p>
+<button id="png" class="go">그림으로 저장</button><div class="row"><button id="copy">글로 복사</button><button id="file">코스 파일 저장</button><button id="exc">닫기</button></div></dialog>
+<dialog id="vw" aria-labelledby="vh"><div class="top"><h2 id="vh" tabindex="-1" autofocus style="outline:0"></h2><span id="vc"></span></div><div id="vb"></div><p id="ve" role="status"></p><div class="row"><button id="vp">이전</button><button id="vn">다음</button><button id="va">더 넣기</button><button id="vt">대표 사진으로</button><button id="vd">이것 빼기</button><button id="vx" class="go">닫기</button></div></dialog>
+<dialog id="pd" aria-labelledby="pt0"><div id="pv1"><h2 id="pt0" tabindex="-1" autofocus style="outline:0">함께 걷는 사람</h2><p id="pn"></p><div id="pl"></div><button id="pb" hidden>방금 지운 사람 되살리기</button><div class="row"><button id="pa" class="go">새 아이콘 만들기</button><button id="px">닫기</button></div></div>
+<div id="pv2" hidden><h2 id="pt"></h2><div id="pg"><div id="cw"><canvas id="cut" width="300" height="340" tabindex="0" aria-label="사진을 끌어 얼굴을 분홍 선 안에 맞추세요"></canvas><label for="zm">사진을 밀고 키워 얼굴만 분홍 선 안에 맞추세요.</label><input id="zm" type="range" min="0" max="100" value="0" aria-label="사진 키우기"></div><div id="pw"><canvas id="pre" width="240" height="376" role="img" aria-label="만들어지는 아이콘"></canvas></div></div>
+<button id="pf" class="go"></button><label for="who">이름</label><input id="who" maxlength="10" autocomplete="off" placeholder="이름이나 별명"><div id="hats" class="row" role="group" aria-label="모자"></div><div id="cols" role="group" aria-label="옷 색"></div><p id="eh"></p><div class="row"><button id="pc">그만두기</button><button id="ps" class="go">저장</button></div></div></dialog>
+<dialog id="ind" aria-labelledby="ih"><h2 id="ih" tabindex="-1" autofocus style="outline:0">앱으로 설치하기</h2><p id="ip"></p><ol id="il"></ol><p id="iw" hidden></p><div class="row"><button id="iy" class="go" hidden></button><button id="ix">닫기</button></div></dialog>
+<input type="file" id="mf" accept="image/*,video/*,.mov,.mp4,.m4v" multiple hidden>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="defs"></defs></svg>
+<script>{
+/* ---------- 그림: 120×100 칸, 길은 늘 양 끝 y=74에서 이어진다 ---------- */
+const P=(d,f,x='')=>`<path d="${d}" fill="${f}" ${x}/>`,L=(d,c,w,x='')=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${x}/>`,
+C=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`,E=(x,y,a,b,f)=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${f}"/>`,B=(x,y,w,h,f,r=0)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}"/>`,
+G=(x,y,s,i)=>`<g transform="translate(${x} ${y}) scale(${s})">${i}</g>`,N=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
+const flat='M-4 74C24 71 38 78 60 75S98 71 124 74';
+const trail=(d=flat)=>L(d,'#b98d55',14)+L(d,'#ecd09a',10.5);
+const sky=(c='#bfe6f5')=>B(0,0,120,100,c),hill=(y,c)=>P(`M0 ${y}Q30 ${y-12} 60 ${y}T120 ${y}V100H0Z`,c);
+const far=hill(44,'#9cc9d6')+hill(54,'#79b3a6'),cloud=(x,y,s)=>G(x,y,s,P('M-16 5C-22 5-22-3-14-3-13-11-2-12 1-6 8-10 15-5 13 0 20 0 20 5 15 5Z','#fff'));
+const oak=(x,y,s,a='#4f9a45',b='#7cc05a')=>G(x,y,s,L('M0 0C1-9-1-14 0-22M0-13C-4-18-7-20-9-23M0-14C4-18 6-21 9-24','#7a5636',3.6)+C(-10,-26,9,a)+C(10,-27,9.5,a)+C(0,-34,11,a)+C(0,-23,8,a)+C(-9,-30,6,b)+C(4,-38,6.5,b)+C(12,-31,4.5,b));
+const fir=(x,y,s,a='#1f5f4c',b='#34836a')=>G(x,y,s,B(-1.6,-8,3.2,9,'#6b4a30')+[[0,13],[-11,10.5],[-21,8],[-30,5]].map(([t,w])=>P(`M0 ${t-24}C2 ${t-15} ${w*.6} ${t-9} ${w} ${t-5}Q${w*.5} ${t-6} 0 ${t-3}Q${-w*.5} ${t-6} ${-w} ${t-5}C${-w*.6} ${t-9}-2 ${t-15} 0 ${t-24}Z`,a)+P(`M0 ${t-23}C-2 ${t-15} ${-w*.6} ${t-9} ${-w} ${t-5}Q${-w*.6} ${t-7} ${-w*.3} ${t-7}Z`,b)).join(''));
+const pine=(x,y,s,f=1)=>`<g transform="translate(${x} ${y}) scale(${s*f} ${s})">`+L('M0 0C-5-12 6-20 0-34','#b0603a',4)+L('M1-17C6-20 9-21 12-22M1-25C-4-27-7-28-10-28','#b0603a',2.4)+E(13,-24,10,4.5,'#2c6b4a')+E(-11,-30,10,4.5,'#2c6b4a')+E(0,-38,13,6,'#2c6b4a')+E(12,-26,7,2.4,'#5a9b63')+E(-12,-32,7,2.4,'#5a9b63')+E(-2,-41,8,3,'#5a9b63')+'</g>';
+const rock=(x,y,w,h,a='#a9a59b')=>G(x,y,1,P(`M${-w} 0C${-w*1.1} ${-h*.6} ${-w*.5} ${-h*1.05} 0 ${-h}S${w*1.15} ${-h*.5} ${w} 0Z`,a)+P(`M${-w*.85} ${-h*.3}C${-w*.8} ${-h*.75} ${-w*.4} ${-h*.95} 0 ${-h*.92} ${-w*.3} ${-h*.7} ${-w*.3} ${-h*.35} ${-w*.85} ${-h*.3}Z`,'#d3cfc3'));
+const bush=(x,y,s,a,b)=>G(x,y,s,L('M0 0C-2-7-5-11-8-15M0 0C0-8 1-12 1-19M0 0C3-6 6-10 9-14','#86603f',1.7)+E(-8,-15,5,4,a)+E(1,-20,5.5,4.500,a)+E(9,-14,5,4,a)+E(-3,-12,4,3,a)+E(5,-10,3.500,2.600,a)+E(-9,-16.500,2.800,2,b)+E(0,-21.500,3.200,2.200,b)+E(8,-15.500,2.800,2,b));
+/* 진달래: 잎보다 먼저 피어 가는 빈 가지 끝에 연한 분홍 꽃만 달린다 */
+const bloom=(x,y,s)=>G(x,y,s,L('M0 0C-2-7-6-11-9-17M0 0C0-9 1-14 1-22M0 0C3-6 7-10 10-16M-4-9C-7-10-10-10-12-10M4-8C8-9 10-9 13-8','#7a5a48',1.3)+[[-9,-18],[1,-23],[10,-17],[-13,-10],[14,-8],[-4,-15],[6,-13]].map(([a,b],i)=>C(a-1.8,b,2.7,'#d873b4')+C(a+1.8,b+.4,2.7,'#e58cc4')+C(a,b-2,2.700,'#f3b0da')).join(''));
+const cliff='#a49c8e',cl='#cbc3b2',cd='#82796d';
+const S=[
+['start','시작점',sky()+far+oak(12,66,.8)+oak(108,66,.85)+hill(66,'#8cc568')+trail()+B(27,24,6,44,'#7b4f2c',2)+B(87,24,6,44,'#7b4f2c',2)+P('M18 24Q60 8 102 24L100 30Q60 16 20 30Z','#5d3a20')+B(34,29,52,18,'#a86f3f',3)],
+['center','탐방지원센터',sky()+far+oak(8,60,.85)+oak(113,60,.85)+hill(66,'#8cc568')+B(20,37,68,30,'#efe3c8',1)+B(20,61,68,6,'#b7b0a3')+P('M13 38C30 27 78 25 96 31L95 37C76 33 34 34 15 43Z','#4a6b57')+P('M13 38C30 27 78 25 96 31L95.500 33C76 28 32 30 14 40Z','#79a184')+B(26,45,18,12,'#8fc7dc',1)+B(64,43,18,14,'#8fc7dc',1)+L('M35 45V57M73 43V57','#fff',1.4)+L('M28 54L33 47M67 54L72 46','#d8f0f8',1.6)+B(48,43,12,24,'#7b4f2c',1)+B(49.500,45,4,20,'#bfe0ea')+B(54.500,45,4,20,'#bfe0ea')+B(99,46,2.6,24,'#7b4f2c',1)+B(91,38,18,15,'#256c93',2)+C(100,42,1.7,'#fff')+L('M100 46V50','#fff',2.8)+trail()],
+['valley','계곡 옆길',sky()+hill(50,'#6fae8c')+oak(16,60,.95)+oak(46,57,.8,'#5fa548','#93cd62')+oak(78,58,.95)+oak(106,59,.85,'#5fa548','#93cd62')+hill(62,'#8cc568')+trail('M-4 74C24 66 40 70 60 68S98 68 124 74')+P('M0 86C20 78 40 84 62 80S102 80 120 85V100H0Z','#3fa9c4')+L('M6 92C20 87 34 93 48 89M60 94C74 88 90 94 112 90','#d8f5fa',2.2)+rock(30,90,8,7)+rock(86,88,9,8)+rock(56,99,7,6)],
+['fir','전나무 숲길',sky('#c9e8ea')+hill(48,'#7fb3a2')+[14,34,55,76,98].map((x,i)=>fir(x,62,i%2?.95:1.08,'#3c7a68','#5a9a84')).join('')+hill(64,'#6fa85e')+trail()+fir(4,68,1.2)+fir(26,67,1.05)+fir(92,67,1.1)+fir(115,68,1.25)+hill(92,'#5b9450')],
+['oak','참나무 숲길',sky('#e3f0cf')+hill(46,'#a9cf87')+oak(38,60,1,'#86b24a','#b2d266')+oak(84,60,1,'#86b24a','#b2d266')+hill(62,'#9cc65c')+oak(14,67,1.35,'#5f9a3a','#93c24e')+oak(62,65,1.3,'#6fa53c','#a5cb55')+oak(107,67,1.35,'#5f9a3a','#93c24e')+trail()+hill(93,'#83b04c')+G(98,91,1,E(0,2,5.5,7,'#c98a3f')+P('M-7-1C-7-8 7-8 7-1Q0 2-7-1Z','#7a5230')+L('M0-6V-9','#7a5230',2))+G(85,94,.7,E(0,2,5.5,7,'#c98a3f')+P('M-7-1C-7-8 7-8 7-1Q0 2-7-1Z','#7a5230'))],
+['pine','소나무 숲길',sky('#cfeaf2')+far+pine(40,60,.95)+pine(84,60,.95,-1)+hill(62,'#a3bf6a')+pine(16,68,1.35)+pine(62,66,1.3,-1)+pine(104,68,1.35)+trail()+hill(93,'#8aa858')],
+['photo','사진·동영상',sky()+far+oak(5,60,.7)+oak(115,60,.7)+hill(66,'#8cc568')+B(24,54,5,18,'#7b4f2c',1)+B(91,54,5,18,'#7b4f2c',1)+B(10,4,100,58,'#8d5b32',3)+B(10,4,100,3,'#b27a48',1.5)+B(14,8,92,50,'#fff8e6',1.5)+P('M44 24H50L53 19H67L70 24H76Q80 24 80 28V44Q80 48 76 48H44Q40 48 40 44V28Q40 24 44 24Z','#5b7f8c')+C(60,35,9,'#fff8e6')+C(60,35,6,'#256c93')+C(74,29,1.6,'#fff8e6')+trail()],
+['rest','쉼터',sky()+far+oak(12,64,.95)+oak(110,64,.95)+hill(65,'#8cc568')+B(33,34,4,32,'#7b4f2c')+B(83,34,4,32,'#7b4f2c')+P('M22 36C36 32 50 24 60 14 70 24 84 32 98 36Q60 31 22 36Z','#8f3f2c')+P('M22 36C36 32 50 24 60 14 56 26 48 32 40 34Z','#b85a3e')+B(42,51,36,4,'#c98a4f',2)+B(45,55,3,10,'#8d5b32')+B(72,55,3,10,'#8d5b32')+B(42,44,36,3,'#c98a4f',1.5)+trail()],
+['shelter','대피소',sky('#aedcf0')+cloud(20,16,.7)+P('M0 52C14 40 24 30 38 34S62 46 78 36 104 24 120 38V80H0Z','#8fb9c9')+cloud(104,48,.8)+hill(64,'#8fb56a')+fir(9,66,.8)+fir(111,66,.85)+B(28,42,62,25,'#a86f3f',1)+L('M28 48H90M28 54H90M28 60H90','#8d5b32',1.3)+B(24,62,70,6,'#969085',1)+B(76,15,6,14,'#8a857b',1)+P('M20 44C34 36 46 24 59 13 72 24 84 36 98 44L94 47C82 41 70 32 59 23 48 32 36 41 24 47Z','#9c3a2c')+P('M20 44C34 36 46 24 59 13L59 18C46 29 36 39 22 46Z','#c65a43')+P('M59 23C70 32 80 39 88 43H30C38 39 48 32 59 23Z','#c98a4f')+C(59,34,4.500,'#ffe08a')+L('M59 30V38M55 34H63','#7b4f2c',1.2)+B(34,48,11,9,'#ffe08a',1)+B(73,48,11,9,'#ffe08a',1)+L('M39.500 48V57M78.500 48V57','#7b4f2c',1.2)+B(53,48,12,20,'#5d3a20',1)+C(62,58,1,'#ffe08a')+trail()],
+['deck','데크길',sky()+far+oak(20,60,.9)+fir(52,60,.8)+oak(96,60,.95)+hill(62,'#8cc568')+hill(92,'#79b45a')+trail()+B(10,69,100,12,'#8b5a33',1)+N(14,i=>B(11+i*7.1,69,6,9.5,i%2?'#cf965c':'#c0864d',.8))+N(5,i=>B(13+i*22.5,51,3.4,20,'#8b5a33',1))+L('M12 53H108M12 61H108','#a96f40',2.8)],
+['falls','폭포',sky()+oak(14,34,.7)+oak(104,32,.75)+P('M0 30C14 22 30 26 42 20H80C92 26 106 20 120 28V72H0Z',cliff)+P('M0 30C14 22 30 26 42 20 36 36 40 52 30 68H0Z',cl)+L('M88 32C92 42 88 50 94 62M106 34C104 46 110 52 108 62',cd,2)+P('M50 18H72C70 32 76 46 80 62H42C46 46 51 32 50 18Z','#e8fbff')+L('M56 22C56 36 52 48 51 60M63 21C63 36 64 48 65 60M69 24C69 38 72 48 74 60','#8fd6e8',1.8)+E(60,62,34,6.5,'#3fa9c4')+E(60,60,22,3.6,'#fff')+hill(71,'#8cc568')+trail()+hill(94,'#6fae52')],
+['falls2','2단 폭포',sky()+oak(12,30,.65)+oak(108,28,.7)+P('M0 26C16 18 34 24 46 14H76C90 22 106 14 120 24V72H0Z',cliff)+P('M0 26C16 18 34 24 46 14 40 26 42 36 30 42 22 52 26 62 18 72H0Z',cl)+L('M96 26C100 36 96 44 102 54',cd,2)+P('M54 12H68C67 20 69 28 70 36H51C52 28 55 20 54 12Z','#e8fbff')+L('M59 15V34M64 15V34','#8fd6e8',1.5)+P('M36 38C46 34 78 34 88 39 90 42 84 45 78 45H44C38 45 34 42 36 38Z','#8a8479')+E(61,38.500,21,3.600,'#3fa9c4')+E(61,36.800,12,2,'#fff')+P('M48 40H76C75 48 79 56 82 65H42C45 56 49 48 48 40Z','#e8fbff')+L('M53 43C53 50 50 56 50 63M60 43V63M67 43C67 50 69 56 70 63','#8fd6e8',1.7)+E(62,64,33,5.500,'#3fa9c4')+E(62,62.500,22,3,'#fff')+hill(71,'#8cc568')+trail()+hill(94,'#6fae52')],
+['falls3','층층폭포',sky()+oak(10,40,.65)+pine(110,18,.5,-1)+P('M0 38C12 30 26 32 40 24 58 12 84 4 120 12V74H0Z',cliff)+P('M0 38C12 30 26 32 40 24 58 12 84 4 96 6 78 14 62 22 50 34 34 40 20 48 12 72H0Z',cl)+[[80,8,13,12],[68,21,17,12],[56,34,21,12],[44,47,26,14]].map(([x,y,w,h])=>P(`M${x-4} ${y+h-1}C${x+w*.2} ${y+h-4} ${x+w} ${y+h-4} ${x+w+6} ${y+h}V${y+h+4}H${x-6}Z`,'#8a8479')+P(`M${x} ${y}H${x+w}C${x+w} ${y+h*.4} ${x+w+2} ${y+h*.7} ${x+w+3} ${y+h}H${x-3}C${x-2} ${y+h*.7} ${x} ${y+h*.4} ${x} ${y}Z`,'#e8fbff')+L(`M${x+w*.3} ${y+2}V${y+h-2}M${x+w*.7} ${y+2}V${y+h-2}`,'#8fd6e8',1.4)+E(x+w/2,y+h,w/2+4,2.300,'#3fa9c4')+E(x+w/2,y+h-.8,w/2,1.300,'#fff')).join('')+E(56,64,32,5,'#3fa9c4')+E(57,62.500,18,2.400,'#fff')+hill(71,'#8cc568')+trail()+hill(94,'#6fae52')],
+['so','소',sky()+oak(12,34,.7)+oak(107,32,.75)+P('M0 32C16 24 34 30 46 22H74C90 28 106 22 120 30V72H0Z',cliff)+P('M0 32C16 24 34 30 46 22 40 34 26 42 18 56 14 64 8 70 0 72Z',cl)+L('M96 32C100 40 96 46 102 54',cd,2)+P('M54 21H66C65 28 68 34 69 41H51C52 34 55 28 54 21Z','#e8fbff')+L('M60 24V38','#8fd6e8',1.6)+P('M14 58C14 44 36 38 60 38S108 44 107 57 86 70 60 70 14 70 14 58Z','#46b7b0')+P('M26 57C26 48 42 44 61 44S96 48 95 56 80 65 60 65 26 65 26 57Z','#1f8a92')+P('M40 56C42 50 50 48 62 48S82 51 81 56 72 61 60 61 38 62 40 56Z','#0f5f74')+E(60,41,11,2.6,'#fff')+L('M24 52C30 48 34 47 40 46M78 63C86 62 92 60 97 56','#bdeeea',1.8)+hill(71,'#8cc568')+trail()+hill(94,'#6fae52')],
+['tang','탕',sky()+hill(26,'#9cc9d6')+hill(33,'#6fae8c')+oak(10,33,.6)+oak(27,31,.55,'#5fa548','#93cd62')+oak(46,32,.6)+oak(72,30,.55,'#5fa548','#93cd62')+oak(92,29,.6)+oak(111,30,.6)+P('M0 36C18 31 34 34 54 31S96 27 120 30V74H0Z','#d3cdc0')+P('M0 36C18 31 34 34 54 31S96 27 120 30V34C98 31 78 35 56 35S20 36 0 41Z','#ece7db')+P('M124 35C110 34 100 39 92 41 82 34 46 33 34 45 24 52 12 51-4 54V65C10 64 20 63 30 60 44 70 80 69 91 54 100 48 112 45 124 46Z','#b3aa9a')+P('M124 37C110 36 100 41 91 43.500 80 36.500 48 36 37 46.500 26 54 12 53-4 56V62.500C12 61.500 22 60 32 57 46 66.500 78 65.500 88.500 52 99 46 112 43 124 44Z','#6fcfca')+E(62,51,24,10.5,'#35aaae')+E(62,51.800,17,7,'#1c8c97')+E(63,52.300,9.5,3.800,'#0f6b7c')+L('M118 40.500C110 40 103 42.500 97 45M46 46C52 42.500 60 41.500 68 42M55 60.500C64 62 74 60 80 56M24 57C16 58.500 8 58.500 0 59.500','#e4fbf7',1.5)+L('M104 56C98 60 100 64 94 67M14 43C20 45 24 44 28 42','#b3aa9a',1.8)+hill(71,'#8cc568')+trail()+hill(94,'#6fae52')],
+['swing','출렁다리',sky()+hill(42,'#9cc9d6')+P('M0 100V66C14 64 22 68 26 76 30 84 26 92 32 100Z','#6b9a58')+P('M120 100V66C106 64 98 68 94 76 90 84 94 92 88 100Z','#6b9a58')+P('M32 100C40 92 80 92 88 100Z','#3fa9c4')+cloud(62,86,.8)+trail('M-4 74H20')+trail('M100 74H124')+L('M18 73Q60 86 102 73','#8b5a33',6)+L('M18 71.500Q60 84.500 102 71.500','#d79a5c',3)+B(15,30,5,45,'#c8402f',1)+B(100,30,5,45,'#c8402f',1)+L('M0 56L17 32Q60 76 103 32L120 56','#33464d',2.4)+N(9,i=>{const t=(i+1)/10,x=17+86*t,q=2*t*(1-t);return L(`M${x} ${32+q*44}V${72+q*13}`,'#33464d',1.1)})],
+['bridge','물 건너는 다리',sky()+far+oak(14,60,.95)+oak(106,60,.95)+hill(62,'#8cc568')+P('M46 58C52 66 36 78 28 100H94C86 80 70 68 74 58Z','#3fa9c4')+L('M56 66C54 72 48 78 46 92M66 88C68 92 70 96 70 99','#d8f5fa',2.2)+trail('M-4 74H26')+trail('M94 74H124')+P('M16 80Q60 48 104 80V86H92Q60 60 28 86H16Z','#9a948a')+L('M16 78Q60 47 104 78','#d9d3c6',6)+N(7,i=>{const x=24+i*12,t=(x-16)/88;return L(`M${x} ${78-62*t*(1-t)-2}V${78-62*t*(1-t)-12}`,'#7b4f2c',2.4)})+L('M20 65Q60 37 100 65','#a86f3f',2.6)],
+['gorge','협곡',sky('#d3eef6')+P('M46 0H74C70 20 78 36 72 66H48C44 40 52 20 46 0Z','#d3eef6')+P('M50 68C56 58 54 50 58 44H63C64 52 68 60 72 68Z','#35b0b5')+P('M0 0H48C54 14 46 24 51 36 55 48 46 56 50 70H0Z',cliff)+P('M120 0H73C66 12 74 24 69 38 65 50 74 56 70 70H120Z',cd)+L('M0 18C16 14 30 20 46 15M0 36C16 32 32 40 48 34M0 54C18 50 32 58 48 53',cl,3)+L('M120 16C104 12 90 20 75 15M120 36C104 32 88 40 72 35M120 55C104 50 90 58 72 54','#a0968a',3)+pine(24,16,.4)+pine(98,14,.4,-1)+hill(70,'#7fae62')+trail()+P('M0 90C30 84 70 94 120 87V100H0Z','#35b0b5')+L('M14 94C34 90 60 97 100 92','#d8f5fa',2)],
+['boulder','바위길',sky()+far+fir(60,58,.8)+fir(72,58,.65)+hill(62,'#8cb566')+rock(24,69,27,46)+rock(96,69,25,52,'#969085')+L('M30 40C34 48 30 54 36 62M100 32C96 42 102 50 98 60',cd,1.8)+trail()+rock(12,99,15,13,'#969085')+rock(106,99,17,14)],
+['rock','이름난 바위',sky()+far+oak(10,62,.85)+pine(108,60,.85,-1)+hill(64,'#8cc568')+P('M18 70C18 60 28 55 42 54 58 52 78 52 90 56 102 59 104 66 104 70Z','#969085')+P('M18 70C18 60 28 55 42 54 58 52 78 52 90 56 70 58 44 58 32 62 26 64 24 68 24 70Z','#c4beb1')+E(60,55,19,2.6,'#6f695f')+P('M36 38C33 24 42 11 58 9 76 7 89 18 88 33 87 46 76 55 61 55 47 55 38 49 36 38Z','#a9a398')+P('M36 38C33 24 42 11 58 9 66 8 72 10 76 13 62 14 50 22 48 34 47 42 50 49 54 54.500 44 53 38 47 36 38Z','#ddd8cb')+P('M88 33C87 46 76 55 61 55 72 50 80 42 82 30 83 24 82 19 80 15 86 20 88 26 88 33Z','#8a8479')+L('M64 20C68 26 64 32 69 38M58 40C62 42 63 45 62 49','#7f796d',1.8)+trail()+hill(93,'#6fae52')],
+['scree','너덜길',sky()+far+fir(12,40,.6)+fir(24,36,.5)+pine(110,26,.45,-1)+P('M0 42C24 38 40 34 62 28S100 20 120 22V100H0Z','#8b8478')+N(4,j=>N(10,i=>{const v=(i*7+j*5)%4,x=i*13.4+(j%2?-5:2),top=42-x*.165;return rock(x,top+7+j*(66-top)/3.6,7+v*.9,8+v*1.6,['#a9a59b','#969085','#b7b0a3','#9d978b'][v])}))+trail()+N(2,j=>N(9,i=>{const v=(i*5+j*3)%4;return rock(i*15+(j?-4:3),91+j*10,7.5+v,6.5+v*.6,['#a9a59b','#969085','#b7b0a3','#9d978b'][v])}))],
+['shrub','잔목길',sky('#d6eef0')+far+hill(58,'#a5c878')+N(9,i=>bush(4+i*14,60+i%2*2,.62,'#6f9f4e','#9cc46a'))+hill(66,'#94bd62')+N(8,i=>bush(9+i*15,68+i%2,.85+i%3*.12,i%3===1?'#8a9a3c':'#4f8f45',i%3===1?'#bcc25e':'#83bb5c'))+trail()+hill(93,'#7fae52')+N(7,i=>bush(5+i*18.500,102,.72+i%2*.1,i%3===2?'#8a9a3c':'#4f8f45',i%3===2?'#bcc25e':'#83bb5c'))],
+['steep','가파른 오르막길',sky()+far+P('M-2 78C24 76 38 62 52 40 62 22 72 10 88 11 104 13 104 60 124 70V102H-2Z','#7fb35c')+P('M88 11C104 13 104 60 124 70V102H96C104 70 98 36 88 11Z','#5f9648')+oak(13,64,.75)+pine(38,46,.5)+trail('M-4 74C26 74 42 66 55 44 66 25 74 15 86 15 104 16 100 64 124 74')+[[30,60],[44,46],[56,26],[70,9]].map(([x,y])=>B(x-1.3,y-8,2.6,16,'#5d3a20',1)).join('')+L('M30 54Q40 52 44 40Q52 34 56 20Q66 14 70 3','#d8502f',2)+fir(66,88,1)+fir(82,94,1.15)+fir(48,97,.6)],
+['ridge','암릉길',sky('#aedcf0')+cloud(24,18,.8)+cloud(94,24,.6)+hill(62,'#8fc0d0')+P('M0 68C12 66 18 50 32 50S50 62 62 55 80 44 92 52 108 67 120 68V100H0Z','#b7b0a3')+P('M4 100C14 92 18 76 32 68 28 82 36 90 34 100ZM48 100C54 90 56 82 64 72 66 84 74 90 74 100ZM86 100C90 86 90 74 94 66 102 80 112 90 116 100Z','#8f887b')+trail('M-4 74C10 73 18 57 32 57S50 69 62 62 80 51 92 59 108 73 124 74')+[[12,66],[32,52],[52,60],[72,52],[92,54],[110,66]].map(([x,y])=>B(x-1.3,y-18,2.6,18,'#5b646a',1)).join('')+L('M12 50Q24 44 32 36Q44 47 52 44Q64 44 72 36Q84 42 92 38Q102 50 110 50','#d8502f',2)],
+['flat','평탄한 능선길',sky('#aedcf0')+cloud(26,18,.9)+cloud(92,26,.7)+P('M0 50C16 44 26 34 38 36S62 50 74 44 98 32 120 44V80H0Z','#a9cfe0')+P('M0 58C20 50 36 54 54 58S92 48 120 56V80H0Z','#7fb1c4')+hill(67,'#a9c76a')+N(13,i=>{const x=4+i*9.4,h=9+i%3*3;return L(`M${x} 69Q${x+1} ${69-h*.6} ${x+4} ${69-h}`,'#b99b52',1.3)+L(`M${x+2} ${69-h*.75}Q${x+3} ${69-h} ${x+7} ${68-h}`,'#f6ead0',2.6)})+trail('M-4 74C30 73 90 75 124 74')+hill(90,'#94b85a')+N(9,i=>{const x=6+i*13.500;return L(`M${x} 101Q${x+1} 95 ${x+4} 90`,'#8a7a3a',1.4)+L(`M${x+2} 93Q${x+4} 89 ${x+8} 88`,'#fff4dc',3)})],
+['pass','고개(령)',sky()+cloud(60,16,.8)+hill(46,'#9cc9d6')+P('M-2 14C10 12 18 20 26 32 36 46 46 56 60 57S86 46 94 30C102 16 110 10 122 12V100H-2Z','#6fa65a')+P('M-2 14C10 12 18 20 26 32 36 46 46 56 60 57 40 60 20 52-2 50Z','#8fc070')+oak(8,42,.6)+oak(24,58,.6)+fir(110,40,.75)+fir(97,54,.7)+trail('M-4 74C18 74 36 62 60 62S100 74 124 74')+hill(94,'#5f9648')+G(46,58,1,E(0,0,8,3.200,'#969085')+E(0,-4,6.500,3,'#b7b0a3')+E(.5,-7.500,5,2.600,'#a9a59b')+E(0,-10.500,3.600,2.200,'#c9c3b5')+E(.4,-13.200,2.200,1.700,'#a9a59b'))+B(73,34,3,23,'#7b4f2c',1)+P('M63 35H84L89 39.500 84 44H63Z','#a86f3f')+L('M67 39.500H82','#fff8e6',2)],
+['spire','기암괴석 봉우리',sky('#aedcf0')+cloud(18,20,.7)+P('M4 72C10 58 6 44 14 34 22 28 26 40 28 50 32 58 34 64 38 72Z','#969085')+P('M80 72C84 56 80 42 90 28 100 24 104 40 106 50 112 58 114 64 118 72Z','#969085')+P('M30 72C38 56 32 40 42 26 46 10 56 6 62 10 72 16 70 30 76 42 84 54 84 62 90 72Z','#b7b0a3')+P('M30 72C38 56 32 40 42 26 46 10 56 6 60 9 50 22 54 40 46 54 44 62 46 68 46 72Z','#dad4c7')+L('M64 22C60 32 68 40 64 52M90 38C88 46 94 52 92 60',cd,1.8)+pine(60,12,.36)+pine(82,46,.4)+pine(26,44,.36,-1)+cloud(20,64,.9)+cloud(98,64,.9)+hill(71,'#7fae62')+trail()+hill(94,'#6a9a52')],
+['peak','봉',sky('#aedcf0')+cloud(18,24,.8)+cloud(104,18,.7)+hill(56,'#8fb9c9')+P('M-2 72C14 66 26 50 38 32 46 18 54 9 62 9 72 9 80 24 90 40 100 56 110 66 122 70V100H-2Z','#6fa65a')+P('M-2 72C14 66 26 50 38 32 46 18 54 9 62 9 56 22 54 40 44 54 32 68 14 74-2 78Z','#93c272')+P('M43 25C49 14 56 9 62 9 70 9 76 18 82 28 78 34 74 28 70 34 66 40 62 30 57 35 52 40 48 32 43 25Z','#b7b0a3')+P('M43 25C49 14 56 9 62 9 57 16 56 26 57 35 52 40 48 32 43 25Z','#ddd8cb')+fir(24,66,.55)+fir(36,58,.5)+fir(84,58,.55)+fir(98,68,.6)+pine(62,62,.5)+hill(71,'#8cbf68')+trail()+hill(94,'#6a9a52')],
+['stairs','계단길',sky()+far+fir(16,60,.95)+fir(108,58,1)+P('M0 68C20 66 34 60 50 48 62 34 84 30 96 46 104 58 110 64 120 66V100H0Z','#7fb35c')+trail('M72 41C92 38 92 66 124 74')+trail('M-4 74H16')+N(8,i=>B(12+i*8,68-i*4.4,9.5,34-i*0,'#7b4f2c',0)+B(12+i*8,68-i*4.4,9.5,4,'#dca668',.8))+P('M8 82C30 84 50 70 78 60 92 70 100 84 124 82V102H8Z','#7fb35c')+N(4,i=>B(17+i*17,48-i*9.300,2.6,20,'#5d3a20',1))+L('M18 49L69 21.500','#8b5a33',3)],
+['zigzag','지그재그 계단길',sky()+far+P('M-2 78C14 70 22 40 40 24 54 10 76 8 90 16 106 28 104 62 124 70V102H-2Z','#7fb35c')+fir(12,62,.75)+trail('M80 22C108 18 98 66 124 74')+trail('M-4 74H16')+[[14,74,84,59],[84,57,30,41],[30,39,82,22]].map(([a,b,c,d])=>L(`M${a} ${b+3}L${c} ${d+3}`,'#7b4f2c',9)+N(12,i=>{const t=(i+.5)/12;return B(a+(c-a)*t-2.4,b+(d-b)*t-3.4,4.8,5,i%2?'#dca668':'#c98f52',.6)})+L(`M${a} ${b-10}L${c} ${d-10}`,'#5d3a20',2)+N(5,i=>L(`M${a+(c-a)*i/4} ${b+(d-b)*i/4-10}v9`,'#5d3a20',1.6))).join('')+B(78,54,13,7,'#a96f40',1.5)+B(23,36,13,7,'#a96f40',1.5)+P('M-2 84C30 82 70 92 124 86V102H-2Z','#6a9f4c')],
+['cliffwalk','잔도길',sky('#c7e8f3')+P('M0 0H120V58C108 66 100 60 92 72 84 84 60 78 50 90 40 96 16 92 0 100Z',cliff)+P('M0 0H60C52 14 60 26 44 40 30 52 14 50 0 62Z',cl)+L('M70 6C66 18 78 26 72 40M100 4C96 18 106 30 100 46M22 14C26 24 18 34 24 46',cd,2)+pine(88,24,.42)+trail('M-4 74H8')+trail('M112 74H124')+N(5,i=>L(`M${16+i*22} 92L${24+i*22} 79`,'#5d3a20',3.2))+B(0,70,120,10,'#8b5a33')+N(17,i=>B(.5+i*7.1,70,6,7.5,i%2?'#cf965c':'#c0864d',.8))+N(6,i=>B(3+i*22.500,53,3,19,'#5b646a',1))+L('M0 55H120M0 63H120','#74808a',2.2)+cloud(30,97,1)+cloud(92,95,1.1)],
+['fork','갈래길',B(0,0,120,100,'#8cc568')+P('M0 0H120V22C96 34 84 18 60 26S20 34 0 24Z','#7ab85c')+oak(14,60,.9)+oak(106,46,.75)+fir(30,40,.7)+trail('M50 74C66 66 48 48 58 32 64 20 60 10 60-6')+trail()+hill(93,'#6fae52')+B(82,36,4.5,34,'#7b4f2c',1)+P('M74 38H98L105 43.500 98 49H74Z','#a86f3f')+P('M94 52H72L65 57.500 72 63H94Z','#c98a4f')+L('M79 43.500H96M75 57.500H89','#fff8e6',2)],
+['three','삼거리',B(0,0,120,100,'#a5cc74')+P('M0 0H120V18C98 30 82 14 60 22S20 30 0 20Z','#7ab85c')+fir(10,52,.8)+fir(24,42,.65)+oak(108,54,.85)+oak(94,38,.6)+trail('M60 74C70 54 48 34 60-6')+trail()+C(61,73,6.5,'#ecd09a')+hill(93,'#82b458')+B(80.500,30,4,38,'#7b4f2c',1)+P('M71 29H95L100 33.500 95 38H71Z','#a86f3f')+P('M96 41H72L67 45.500 72 50H96Z','#c98a4f')+P('M77 27V21H73L82.500 13 92 21H88V27Z','#a86f3f')+L('M75 33.500H92M76 45.500H92','#fff8e6',2)],
+['view','전망대',sky('#ffe2b8')+C(84,24,10,'#ff9a5a')+hill(38,'#e7b3a0')+hill(48,'#b697ad')+hill(58,'#7f86a8')+hill(70,'#6d9a68')+trail()+B(20,66,80,6,'#8b5a33',1)+B(20,66,80,3,'#dca668',1)+N(6,i=>B(21+i*15.1,46,3,21,'#7b4f2c',1))+L('M21 48H99M21 57H99','#a86f3f',2.8)+G(46,46,1,L('M0 20V2','#33464d',3.5)+'<g transform="rotate(-18)">'+B(-10,-6,20,8,'#2f6f8f',3)+B(8,-7,5,10,'#1d4a63',1.5)+'</g>')],
+['rockview','바위 전망대',sky('#bfe6f5')+C(100,16,7,'#fff0a8')+cloud(76,15,.6)+hill(40,'#b9dbe6')+hill(50,'#93c3d1')+hill(60,'#6fa9ac')+cloud(104,62,.8)+P('M0 30C8 26 14 34 24 33 44 30 66 31 86 32 96 33 100 38 92 42 82 46 74 50 72 58 70 64 72 70 76 76H0Z','#a9a398')+P('M0 30C8 26 14 34 24 33 44 30 66 31 86 32 96 33 98 36 92 38 66 41 34 37 0 42Z','#ddd8cb')+L('M20 46C26 52 22 58 28 66M52 43C48 52 56 56 52 66M4 52C8 56 6 60 10 64','#7f796d',1.8)+pine(14,32,.62)+hill(69,'#8cbf68')+trail()+hill(93,'#76ab56')],
+['jindal','진달래 능선길',sky('#d9ecf6')+cloud(90,16,.7)+P('M0 46C16 40 28 26 42 30S70 46 84 38 108 28 120 36V100H0Z','#a9c3d6')+P('M0 58C20 48 40 44 60 50S100 56 120 46V100H0Z','#b9b184')+N(8,i=>bloom(8+i*15,60-i%3*2,.6))+hill(66,'#c2b377')+N(7,i=>bloom(9+i*17.5,69+i%2,.95+i%3*.1))+trail()+hill(93,'#b0a067')+N(6,i=>bloom(9+i*21,103,.85+i%2*.12))],
+['azalea','철쭉 능선길',sky()+cloud(28,18,.8)+hill(46,'#9cc9d6')+P('M0 56C30 40 60 46 120 58V100H0Z','#8fbf6c')+[[8,60,8],[24,54,9],[42,58,9],[60,53,9],[78,58,9],[96,56,9],[114,61,8]].map(([x,y,r])=>C(x,y+3,r,'#c94f86')+C(x-3,y,r*.7,'#f08bb4')+C(x+3,y-1,r*.4,'#ffd0e2')).join('')+hill(67,'#8fbf6c')+trail()+[[6,95,11],[28,99,11],[52,97,10],[76,99,11],[98,96,11],[118,98,10]].map(([x,y,r])=>C(x,y,r,'#d95f95')+C(x-3,y-3,r*.65,'#f7a3c5')+C(x+3,y-4,r*.3,'#ffe3ee')).join('')],
+['temple','사찰',sky()+far+fir(8,62,1)+fir(112,62,1)+hill(64,'#a8c67c')+B(24,60,64,7,'#b7b0a3',1)+B(30,38,52,22,'#e9d8b0')+[30,42,54,66,78].map(x=>B(x,37,4,23,'#b23a2c')).join('')+B(46,42,8,18,'#2f7f6c')+B(58,42,8,18,'#2f7f6c')+B(28,34,56,5,'#2f7f6c')+N(9,i=>C(31+i*6.2,36.500,1.5,i%2?'#ffd35c':'#f0708c'))+P('M10 32C24 32 30 24 34 16H78C82 24 88 32 102 32 96 36 90 37 84 36.500 66 34 46 34 28 36.500 22 37 16 36 10 32Z','#3a474f')+L('M40 19L34 33M48 19L45 32M56 19V32M64 19L67 32M72 19L78 33','#5d6d77',1.6)+B(32,13,48,4.5,'#232c32',2)+G(99,66,1,B(-7,-4,14,4,'#c9c3b5')+B(-4.500,-10,9,6,'#dcd6c9')+B(-7,-13,14,3,'#a9a59b',1)+B(-3.500,-18,7,5,'#dcd6c9')+B(-6,-21,12,3,'#a9a59b',1)+B(-1,-27,2,6,'#a9a59b'))+trail()],
+['summit','정상',sky('#8fd0ee')+C(98,18,8,'#fff0a8')+cloud(16,40,1)+cloud(106,46,1.1)+hill(60,'#a9d3df')+cloud(60,58,1)+P('M0 72C18 70 30 60 42 54H80C90 60 104 70 120 72V100H0Z','#b7b0a3')+P('M0 72C18 70 30 60 42 54H58C46 64 30 74 0 82Z','#d3cfc3')+P('M44 60C40 42 42 20 52 12 60 6 74 10 77 22 80 36 78 48 78 60Z','#8a857b')+P('M44 60C40 42 42 20 52 12 58 7 62 9 60 12 50 24 52 44 52 60Z','#aaa59a')+trail()+pine(16,68,.5)]
+];
+/* 오르막은 왼쪽 아래에서, 내리막은 왼쪽 위에서 시작한다. 왼쪽으로 가는 줄에서는 그림을 뒤집어 걷는 방향에 맞춘다 */
+const MIR='matrix(-1 0 0 1 120 0)',DIR=new Set(['stairs','zigzag','steep','downstairs','downzigzag','downsteep']);
+const arrowLeft=(t,d)=>t.startsWith('down')===d<0;
+const arrow=(x,y,up)=>C(x,y,11.5,'#fff8e6')+C(x,y,10,up?'#c2412f':'#256c93')+(up?L(`M${x-5} ${y+5}L${x+5} ${y-5}M${x-2} ${y-5}H${x+5}V${y+2}`,'#fff',2.8):L(`M${x-5} ${y-5}L${x+5} ${y+5}M${x-2} ${y+5}H${x+5}V${y-2}`,'#fff',2.8));
+for(const[k,d,n,x,y]of[['stairs','downstairs','내려가는 계단길',22,18],['zigzag','downzigzag','내려가는 지그재그 계단길',16,15],['steep','downsteep','가파른 내리막길',22,18]]){const i=S.findIndex(s=>s[0]===k),a=S[i][2];S.splice(i+1,0,[d,n,`<g transform="${MIR}">${a.replaceAll('#7fb35c','#a9bf5f').replaceAll('#6a9f4c','#8fa94e').replaceAll('#5f9648','#8ba24c')}</g>`+arrow(120-x,y,false)]);S[i][2]=a+arrow(x,y,true)}
+/* 그림 속 글자: 시작점 문과 정상석 */
+const words=(t,n='')=>{n=n.trim();if(t==='start'){const w=n&&n.length<6?n:'등산로';return[[w,60,42.5,Math.min(13,50/w.length),'#fff8e6']]}
+if(t==='summit'){const q=[...n.replace(/\s/g,'')],w=q.length>1&&q.length<4?q:['정','상'],z=w.length>2?12.5:15;return w.map((c,j)=>[c,63,(w.length>2?28:32)+j*(z+1.5),z,'#fff'])}return[]};
+const $=i=>document.getElementById(i),T={};
+$('defs').innerHTML=S.map(([k,n,a])=>{T[k]=n;return `<symbol id="a-${k}" viewBox="0 0 120 100">${a}</symbol>`}).join('');
+const esc=t=>t.replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const art=(k,n='')=>`<svg viewBox="0 0 120 100" aria-hidden="true"><use href="#a-${k}"/>${words(k,n).map(([c,x,y,z,f])=>`<text class="carve" x="${x}" y="${y}" font-size="${z}" fill="${f}">${esc(c)}</text>`).join('')}</svg>`;
+$('pal').innerHTML=S.map(([k,n])=>`<button class="p" data-t="${k}" aria-label="${n} 블록 놓기">${art(k)}<span class="${n.length>10?'long':''}">${n}</span></button>`).join('');
+
+/* ---------- 코스 저장 (이 기기에만) ----------
+   코스 = {id,name,blocks:[{k,t,n 이름,h 높이, d 거리 km, m 걸리는 시간(분),br 갈래에 놓인 블록들(갈래길만)}]} */
+const KEY='hike-course-v1',uid=()=>Math.random().toString(36).slice(2,9);
+/* 길이 나뉘는 블록: 갈래길은 놓자마자 갈래를 잇고, 삼거리는 원할 때만 잇는다 */
+const isF=t=>t==='fork'||t==='three';
+const mk=(t,n='',br=[])=>isF(t)?{k:uid(),t,n,h:'',d:'',m:0,br}:{k:uid(),t,n,h:'',d:'',m:0};
+const example=()=>({id:uid(),name:'청운산 종주 (보기)',blocks:[...['start','valley','fir','oak','pine','rest','deck','falls','swing','gorge','cliffwalk','spire','stairs','view','azalea'].map(t=>mk(t)),mk('fork','',[mk('temple')]),mk('ridge'),mk('summit','천왕봉')]});
+const valid=d=>d&&Array.isArray(d.courses)&&d.courses.length&&d.courses.every(c=>Array.isArray(c.blocks));
+let D,cur,sel=null,aim=null,past=[],next=[],drag=null,geo={},canSave=true;
+const lst=(bl,l)=>l?bl.find(b=>b.k===l)?.br:bl;
+const loc=(k,bl=cur.blocks)=>{for(const l of[null,...bl.filter(b=>b.br).map(b=>b.k)]){const a=lst(bl,l),i=a.findIndex(b=>b.k===k);if(i>=0)return{l,i,a,b:a[i]}}return null};
+/* 거리와 시간 */
+const num=v=>{const[a,...z]=v.replace(',','.').replace(/[^\d.]/g,'').split('.');return z.length?`${a.slice(0,3)}.${z.join('').slice(0,2)}`:a.slice(0,3)};
+const kmT=v=>`${Math.round(v*100)/100}km`,minT=m=>[m>=60&&`${Math.floor(m/60)}시간`,(m%60||m<60)&&`${m%60}분`].filter(Boolean).join(' ');
+const sum=a=>a.reduce((o,b)=>({d:o.d+(parseFloat(b.d)||0),m:o.m+(b.m||0)}),{d:0,m:0});
+const legT=o=>[parseFloat(o.d)>0&&kmT(parseFloat(o.d)),o.m>0&&minT(o.m)].filter(Boolean).join(' · ');
+const upto=(l,i)=>{const f=l?cur.blocks.findIndex(b=>b.k===l):i;return sum([...cur.blocks.slice(0,f+1),...(l?cur.blocks[f].br.slice(0,i+1):[])])};
+const total=()=>{const a=legT(sum(cur.blocks)),b=legT(sum(cur.blocks.flatMap(x=>x.br||[])));return{main:a,branch:b,full:legT(sum(all()))}};
+const totalT=()=>{const t=total();return!t.full?'':t.branch?`원래 길 ${t.main||'-'}, 갈래까지 ${t.full}`:`전체 ${t.full}`};
+const all=()=>cur.blocks.flatMap(b=>[b,...(b.br||[])]);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch{if(canSave){canSave=false;toast('이 화면에서는 저장이 안 돼요. "내보내기"로 남겨 주세요.')}}};
+const pick=id=>{cur=D.courses.find(c=>c.id===id)||D.courses[0];D.cur=cur.id;sel=aim=null;past=[];next=[];$('name').value=cur.name;save();draw();requestAnimationFrame(()=>{$('scr').scrollTop=1e6})};
+const change=f=>{past.push(JSON.stringify(cur.blocks));if(past.length>100)past.shift();next=[];f();save();draw()};
+const step=(a,b)=>{if(!a.length)return;b.push(JSON.stringify(cur.blocks));cur.blocks=JSON.parse(a.pop());save();draw()};
+let tt;const toast=(m,ms=3200)=>{const t=$('toast');(document.querySelector('dialog[open]')||document.querySelector('main')).append(t);t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,ms)};
+
+/* ---------- 내 사진·동영상: 이 기기의 저장 공간(IndexedDB)에만 둔다. 블록에는 p:[{id,v 동영상이면 1}]만 적는다 ---------- */
+const mem=new Map(),urls=new Map(),thumbs=new Map(),asked=new Set();let weak=false;
+const dbp=new Promise((ok,no)=>{try{const q=indexedDB.open('hike-media',1);q.onupgradeneeded=()=>q.result.createObjectStore('m',{keyPath:'id'});q.onsuccess=()=>ok(q.result);q.onerror=q.onblocked=()=>no(q.error)}catch(e){no(e)}});dbp.catch(()=>weak=true);
+const idb=async(mode,f)=>{const d=await dbp;return new Promise((ok,no)=>{const t=d.transaction('m',mode),q=f(t.objectStore('m'));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>no(t.error||q.error)})};
+const mput=async r=>{try{await idb('readwrite',s=>s.put(r))}catch(e){if(e?.name==='QuotaExceededError')throw e;mem.set(r.id,r);weak=true}};
+const mget=async id=>mem.get(id)||await idb('readonly',s=>s.get(id)).catch(()=>null)||null;
+const jpg=(src,w,h,max,q)=>{const k=Math.min(1,max/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));c.getContext('2d').drawImage(src,0,0,c.width,c.height);return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(Error('jpg')),'image/jpeg',q))};
+/* 사진은 긴 쪽 1600으로 줄여 다시 저장한다. 이때 사진 속 위치 정보도 사라진다 */
+const readPic=async f=>{const u=URL.createObjectURL(f),i=new Image();try{i.src=u;await i.decode();return{blob:await jpg(i,i.naturalWidth,i.naturalHeight,1600,.86),thumb:await jpg(i,i.naturalWidth,i.naturalHeight,480,.82)}}finally{URL.revokeObjectURL(u)}};
+const playable=f=>/quicktime/.test(f.type)||!f.type?new Blob([f],{type:'video/mp4'}):f;
+const readVid=async f=>{const blob=playable(f),u=URL.createObjectURL(blob),v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';let thumb=null;
+try{await new Promise((ok,no)=>{const t=setTimeout(no,9000);v.onerror=()=>{clearTimeout(t);no()};v.onloadeddata=()=>{v.onseeked=()=>{clearTimeout(t);ok()};v.currentTime=Math.min(1,(v.duration||2)/3)};v.src=u});thumb=await jpg(v,v.videoWidth,v.videoHeight,480,.82)}catch{}finally{v.removeAttribute('src');v.load();URL.revokeObjectURL(u)}return{blob,thumb}};
+const VID=/\.(mp4|mov|m4v|webm)$/i,PIC=/\.(jpe?g|png|webp|gif|heic|heif|avif)$/i,MAXV=600,MAXN=20;
+const thumbOf=id=>{if(!thumbs.has(id)&&!asked.has(id)){asked.add(id);mget(id).then(r=>{thumbs.set(id,r?(r.thumb?URL.createObjectURL(r.thumb):''):null);draw();if($('dlg').open)list();if($('pd').open&&!$('pv1').hidden)sheet()})}return thumbs.get(id)};
+const findB=k=>{for(const c of D.courses)for(const b of c.blocks)for(const x of[b,...(b.br||[])])if(x.k===k)return x;return null};
+let mt=null,busy=0;
+const ask=k=>{mt=k;$('mf').accept=k.startsWith('cover:')||k==='face'?'image/*':'image/*,video/*,.mov,.mp4,.m4v';$('mf').multiple=!k.startsWith('cover:')&&k!=='face';$('mf').value='';$('mf').click()};
+const take=async(k,files)=>{files=[...files];if(!files.length||!findB(k))return;const got=[],bad=[];busy++;ui();
+for(const f of files){const vid=f.type.startsWith('video/')||VID.test(f.name),pic=f.type.startsWith('image/')||PIC.test(f.name);
+if((findB(k)?.p?.length||0)+got.length>=MAXN){bad.push(`한 블록에는 ${MAXN}개까지 넣을 수 있어요.`);break}
+if(!vid&&!pic){bad.push('사진이나 동영상 파일만 넣을 수 있어요.');continue}
+if(vid&&f.size>MAXV*1048576){bad.push(`동영상은 하나에 ${MAXV}MB까지 넣을 수 있어요.`);continue}
+toast(vid?'동영상을 넣는 중이에요. 크면 조금 걸려요.':'사진을 넣는 중이에요.',6e4);
+try{const r=vid?await readVid(f):await readPic(f),id=uid()+uid();await mput({id,at:Date.now(),v:vid?1:0,...r});got.push(vid?{id,v:1}:{id,v:0})}
+catch(e){bad.push(e?.name==='QuotaExceededError'?'기기에 남은 저장 공간이 모자라요.':/hei[cf]/i.test(f.type+f.name)?'이 화면에서는 HEIC 사진을 열 수 없어요. JPG로 바꾸어 넣어 주세요.':'열 수 없는 파일이 있어요.')}}
+busy--;const b=findB(k);if(got.length&&b){if(loc(k))change(()=>{const x=loc(k).b;x.p=[...(x.p||[]),...got]});else{b.p=[...(b.p||[]),...got];save()}navigator.storage?.persist?.().catch(()=>{})}else ui();
+toast([got.length&&`${got.length}개를 넣었어요.`,...new Set(bad),got.length&&weak&&'이 화면을 닫으면 사진이 사라져요. 내보내기로 남겨 주세요.'].filter(Boolean).join(' ')||'넣지 못했어요.',bad.length?6500:3200);if($('vw').open)view(k,(b?.p?.length||1)-1)};
+const cover=async(cid,f)=>{const c=D.courses.find(c=>c.id===cid);if(!f||!c)return;toast('사진을 넣는 중이에요.',6e4);try{const id=uid()+uid();await mput({id,at:Date.now(),v:0,...await readPic(f)});c.cover=id;save();list();toast(weak?'넣었지만 이 화면을 닫으면 사진이 사라져요.':'대표 사진을 넣었어요.')}catch(e){toast(e?.name==='QuotaExceededError'?'기기에 남은 저장 공간이 모자라요.':/hei[cf]/i.test(f.type+f.name)?'이 화면에서는 HEIC 사진을 열 수 없어요. JPG로 바꾸어 넣어 주세요.':'사진 파일을 열지 못했어요.',6500)}};
+$('mf').onchange=e=>{if(!mt)return;if(mt==='face')facePic(e.target.files[0]);else if(mt.startsWith('cover:'))cover(mt.slice(6),e.target.files[0]);else take(mt,e.target.files)};
+$('vt').onclick=()=>{const m=findB(vk)?.p?.[vi];if(!m)return;cur.cover=m.id;save();toast('첫 화면의 대표 사진으로 정했어요.')};
+/* 크게 보기 */
+let vk=null,vi=0,vu=null;
+const view=async(k,i=0)=>{const b=findB(k),l=b?.p||[];vk=k;if(!l.length){$('vw').close();return}vi=(i+l.length)%l.length;const m=l[vi],box=$('vb');if(!$('vw').open)$('vw').showModal();
+$('vh').textContent=b.n||T[b.t];$('vc').textContent=`${vi+1} / ${l.length}`;$('vp').hidden=$('vn').hidden=l.length<2;$('ve').textContent='';box.textContent='';const id=m.id,r=await mget(id);if(vk!==k||l[vi]?.id!==id)return;
+if(vu)URL.revokeObjectURL(vu);vu=null;if(!r){$('ve').textContent='이 기기에서 사진을 찾지 못했어요. 다시 넣어 주세요.';return}
+vu=URL.createObjectURL(r.blob);const e=document.createElement(m.v?'video':'img');if(m.v){e.controls=true;e.playsInline=true;e.preload='metadata'}else e.alt=`${b.n||T[b.t]} 사진 ${vi+1}`;e.onerror=()=>$('ve').textContent=m.v?'이 화면에서는 이 동영상을 틀 수 없어요. MP4로 바꾸어 넣어 보세요.':'사진을 열지 못했어요.';e.src=vu;box.replaceChildren(e)};
+$('vp').onclick=()=>view(vk,vi-1);$('vn').onclick=()=>view(vk,vi+1);$('vx').onclick=()=>$('vw').close();$('va').onclick=()=>ask(vk);
+$('vd').onclick=()=>{const q=loc(vk);if(!q)return;change(()=>{q.b.p=q.b.p.filter((_,j)=>j!==vi)});toast('뺐어요. "되돌리기"로 되살릴 수 있어요.');view(vk,Math.max(0,vi-1))};
+$('vw').onclose=()=>{$('vb').textContent='';if(vu)URL.revokeObjectURL(vu);vu=null;vk=null};
+$('vw').onkeydown=e=>{if(e.target.tagName==='VIDEO'||(findB(vk)?.p?.length||0)<2)return;if(e.key==='ArrowLeft')view(vk,vi-1);if(e.key==='ArrowRight')view(vk,vi+1)};
+const openPics=k=>{const b=loc(k)?.b;if(!b)return;b.p?.length?view(k,0):ask(k)};
+$('pic').onclick=()=>sel&&openPics(sel);
+/* 컴퓨터에서는 파일을 끌어다 놓아도 된다 */
+const files=e=>[...(e.dataTransfer?.types||[])].includes('Files');
+document.addEventListener('dragover',e=>{if(files(e)){e.preventDefault();e.dataTransfer.dropEffect='copy'}});
+document.addEventListener('drop',e=>{if(!files(e))return;e.preventDefault();if(document.querySelector('dialog[open]')&&!$('vw').open)return;const f=e.dataTransfer.files;if(!f.length)return;let k=$('vw').open?vk:e.target.closest?.('.b')?.dataset.k;if(!k){if(!e.target.closest?.('main'))return;k=add('photo',true)}take(k,f)});
+/* 어느 코스에도 없는 사진은 하루가 지나면 치운다 */
+const sweep=()=>{const used=new Set([...(D.people||[]).map(p=>p.pic),...D.courses.flatMap(c=>[c.cover,...c.blocks.flatMap(b=>[b,...(b.br||[])]).flatMap(b=>(b.p||[]).map(m=>m.id))])]);idb('readwrite',s=>{const q=s.openCursor();q.onsuccess=()=>{const c=q.result;if(!c)return;if(!used.has(c.key)&&Date.now()-c.value.at>864e5)c.delete();c.continue()};return q}).catch(()=>{})};
+const b64=b=>new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=no;f.readAsDataURL(b)});
+const unb64=s=>{if(typeof s!=='string'||!/^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(s))return null;const x=atob(s.slice(s.indexOf(',')+1)),a=new Uint8Array(x.length);for(let i=0;i<x.length;i++)a[i]=x.charCodeAt(i);return new Blob([a],{type:'image/jpeg'})};
+
+/* ---------- 함께 걷는 사람: 사진에서 얼굴만 오려 등산객 아이콘을 만든다. 사람은 D.people, 코스에는 who:[id]와 서 있는 블록 at만 적는다 ---------- */
+const COL=['#c92f69','#256c93','#d8762b','#4b8f45','#7a55a8','#2b3b45'],HATS=[['','모자 없음'],['cap','챙 모자'],['knit','털모자']],MAXP=30;
+const svgPic=async(w,h,s)=>{const i=new Image();i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 60 90">${s}</svg>`);await i.decode();return i};
+const bodyArt=c=>B(12,42,36,25,'#8a5a2c',6)+L('M50 48L54 87','#5b646a',2)+B(21,62,8,20,'#3b4a54',2)+B(31,62,8,20,'#3b4a54',2)+E(23.5,84,7,4,'#6b4326')+E(36.5,84,7,4,'#6b4326')+L('M19 50L12 62M41 50L50 59',c,7)+C(11.5,64,3.4,'#f0c39b')+C(50.5,60.5,3.4,'#f0c39b')+P('M17 50Q18 43 30 43T43 50L44 68Q30 72 16 68Z',c)+L('M23 45V60M37 45V60','#5d3a20',2.6)+L('M30 46V69','#ffffff66',1.2);
+const headArt=E(30,24,18.6,22.6,'#fff'),faceArt=E(30,24,17,21,'#f3cba5')+P('M13 22C12 6 22 2 30 2S48 6 47 22C42 14 36 13 30 13S18 14 13 22Z','#4a3527')+C(24,25,1.8,'#33251b')+C(36,25,1.8,'#33251b')+C(20,31,2.6,'#f0a58c')+C(40,31,2.6,'#f0a58c')+L('M25 33Q30 38 35 33','#33251b',1.8);
+const hatArt=(h,c)=>h==='cap'?P('M12.500 16C12 1 48 1 47.500 16 53 17 57 19 58 22 44 17.500 20 17 10 19.500Z',c)+L('M13 16Q30 12 47 16','#ffffff88',1.4):h==='knit'?C(30,1.500,3.600,'#fff')+P('M12 16C11 0 49 0 48 16L47 19Q30 13 13 19Z',c)+L('M13 17.500Q30 11.500 47 17.500','#fff',2.6):'';
+const compose=async(face,col,hat)=>{const c=document.createElement('canvas');c.width=240;c.height=376;const x=c.getContext('2d'),at=i=>x.drawImage(i,0,16,240,360);at(await svgPic(240,360,bodyArt(col)+headArt+(face?'':faceArt)));
+if(face)x.drawImage(face,52,28,136,168);if(hat){x.translate(0,0);const i=await svgPic(240,360,`<g transform="translate(0 0)">${hatArt(hat,col)}</g>`);at(i)}return c};
+const png=c=>new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(Error('png')),'image/png'));
+const people=()=>D.people||=[],crew=()=>(cur.who||[]).map(i=>people().find(p=>p.id===i)).filter(Boolean);
+/* 길 위에 세우기 */
+const stand=()=>{const w=crew(),box=$('crew'),pos=geo.pos,at=pos.has(cur.at)?cur.at:cur.blocks[0]?.k,p=pos.get(at);box.hidden=!w.length||!p||!!drag?.on;
+const f=$('faces');f.replaceChildren(...w.slice(0,4).map(q=>{const e=document.createElement('i'),u=thumbOf(q.pic);if(u)e.style.backgroundImage=`url("${u}")`;return e}));$('cl').textContent=w.length?`${w.length}명`:'함께 걷는 사람 넣기';$('cb').setAttribute('aria-label',w.length?`함께 걷는 사람 ${w.length}명, 고치기`:'함께 걷는 사람 넣기');
+if(box.hidden)return;const h=geo.a*.5,wd=h*240/376,n=Math.min(w.length,5),gap=n>1?Math.min(wd*.82,(geo.w-14-wd)/(n-1)):0;box.replaceChildren(...w.slice(0,n).map((q,i)=>{const e=document.createElement('img');e.alt='';e.src=thumbOf(q.pic)||'data:,';e.style.cssText=`height:${h}px;left:${gap*i}px`;return e}));if(w.length>n){const e=document.createElement('b');e.textContent=`+${w.length-n}`;box.append(e)}
+const tw=wd+gap*(n-1);box.style.width=tw+'px';box.style.height=h+'px';box.style.transform=`translate(${p.x+(geo.w-tw)/2}px,${geo.Y(p.r)+geo.a*.77-h}px)`};
+/* 목록 */
+const sheet=()=>{const l=$('pl');l.textContent='';for(const q of people()){const on=(cur.who||[]).includes(q.id),c=document.createElement('div');c.className='pp'+(on?' on':'');const t=document.createElement('button');t.className='pt';t.setAttribute('aria-pressed',on);const i=document.createElement('img');i.alt='';i.src=thumbOf(q.pic)||'data:,';const b=document.createElement('b');b.textContent=q.name||'이름 없음';const s=document.createElement('small');s.textContent=on?'함께 걸어요':'빠져 있어요';t.append(i,b,s);t.onclick=()=>{cur.who=on?cur.who.filter(x=>x!==q.id):[...(cur.who||[]),q.id];save();draw();sheet()};
+const r=document.createElement('div');r.className='row';for(const[n,f]of[['고치기',()=>edit(q)],['지우기',()=>{const i=people().indexOf(q);gone={q,i,cs:D.courses.filter(c=>c.who?.includes(q.id)).map(c=>c.id)};D.people.splice(i,1);for(const c of D.courses)if(c.who)c.who=c.who.filter(x=>x!==q.id);save();draw();sheet()}]]){const e=document.createElement('button');e.textContent=n;e.setAttribute('aria-label',`${q.name||'이름 없음'} ${n}`);e.onclick=f;r.append(e)}c.append(t,r);l.append(c)}
+$('pn').textContent=people().length?'누르면 이 코스에 넣거나 뺄 수 있어요.':'아직 아무도 없어요. 사진으로 아이콘을 만들어 보세요.';$('pb').hidden=!gone};
+let gone=null;
+$('cb').onclick=()=>{gone=null;$('pv1').hidden=false;$('pv2').hidden=true;sheet();$('pd').showModal()};
+$('pb').onclick=()=>{D.people.splice(gone.i,0,gone.q);for(const c of D.courses)if(gone.cs.includes(c.id))c.who=[...(c.who||[]),gone.q.id];gone=null;save();draw();sheet()};
+$('px').onclick=()=>$('pd').close();$('pa').onclick=()=>people().length>=MAXP?toast(`${MAXP}명까지 만들 수 있어요.`):edit(null);
+/* 만들기: 사진을 밀고 키워 얼굴을 타원에 맞춘다 */
+let ed=null,pj=0;const CW=300,CH=340,RX=102,RY=126;
+const fit=()=>{const i=ed.im,m=Math.max(RX*2/i.width,RY*2/i.height);ed.z=Math.min(10,Math.max(1,ed.z));const s=ed.s=m*ed.z,lx=i.width*s/2-RX,ly=i.height*s/2-RY;ed.x=Math.min(lx,Math.max(-lx,ed.x));ed.y=Math.min(ly,Math.max(-ly,ed.y))};
+const paint=()=>{const c=$('cut'),x=c.getContext('2d');$('cw').hidden=!ed.im;if(ed.im){fit();const i=ed.im,w=i.width*ed.s,h=i.height*ed.s;x.clearRect(0,0,CW,CH);x.fillStyle='#0e1a20';x.fillRect(0,0,CW,CH);x.drawImage(i,CW/2+ed.x-w/2,CH/2+ed.y-h/2,w,h);x.fillStyle='#0e1a20b8';x.beginPath();x.rect(0,0,CW,CH);x.moveTo(CW/2+RX,CH/2);x.ellipse(CW/2,CH/2,RX,RY,0,0,Math.PI*2);x.fill('evenodd');x.lineWidth=3;x.strokeStyle='#ff4f8f';x.beginPath();x.ellipse(CW/2,CH/2,RX,RY,0,0,7);x.stroke();$('zm').value=Math.log(ed.z)/Math.log(10)*100}
+$('pf').textContent=ed.im||ed.face?'사진 바꾸기':'사진 고르기';$('hats').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.h===ed.hat));$('cols').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===ed.col));look()};
+const cutFace=()=>{if(!ed.im)return ed.face;const c=document.createElement('canvas');c.width=272;c.height=336;const x=c.getContext('2d'),k=272/(RX*2),i=ed.im;x.beginPath();x.ellipse(136,168,136,168,0,0,7);x.clip();const w=i.width*ed.s*k,h=i.height*ed.s*k;x.drawImage(i,136+ed.x*k-w/2,168+ed.y*k-h/2,w,h);return c};
+const look=async()=>{const me=++pj,e=ed,c=await compose(cutFace(),e.col,e.hat);if(me!==pj||ed!==e)return;const p=$('pre'),x=p.getContext('2d');x.clearRect(0,0,p.width,p.height);x.drawImage(c,0,0)};
+const edit=async q=>{const e=ed={q,im:null,face:null,x:0,y:0,z:1,col:q?.col||COL[people().length%COL.length],hat:q?q.hat:'cap'};if(q?.face){const r=await mget(q.pic);if(r)try{e.face=await createImageBitmap(r.blob)}catch{}}if(ed!==e)return;$('who').value=q?.name||'';$('eh').textContent='';$('pt').textContent=q?'아이콘 고치기':'아이콘 만들기';$('pv1').hidden=true;$('pv2').hidden=false;paint()};
+const facePic=async f=>{if(!f||!ed)return;const u=URL.createObjectURL(f),i=new Image();try{i.src=u;await i.decode();const k=Math.min(1,2600/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(i.naturalWidth*k));c.height=Math.max(1,Math.round(i.naturalHeight*k));c.getContext('2d').drawImage(i,0,0,c.width,c.height);ed.im=c;ed.x=ed.y=0;ed.z=1;paint()}catch{toast(/hei[cf]/i.test(f.type+f.name)?'이 화면에서는 HEIC 사진을 열 수 없어요. JPG로 바꾸어 넣어 주세요.':'사진을 열지 못했어요.',6500)}finally{URL.revokeObjectURL(u)}};
+$('cols').innerHTML=COL.map((c,i)=>`<button data-c="${c}" style="background:${c}" aria-label="옷 색 ${i+1}"></button>`).join('');$('hats').innerHTML=HATS.map(([h,n])=>`<button data-h="${h}">${n}</button>`).join('');
+$('cols').onclick=e=>{const c=e.target.dataset.c;if(c){ed.col=c;paint()}};$('hats').onclick=e=>{const h=e.target.dataset.h;if(h!=null){ed.hat=h;paint()}};
+$('pf').onclick=()=>ask('face');$('zm').oninput=e=>{const z=10**(e.target.value/100),k=z/ed.z;ed.z=z;ed.x*=k;ed.y*=k;paint()};
+const zoom=k=>{const o=ed.z;ed.z=Math.min(10,Math.max(1,o*k));ed.x*=ed.z/o;ed.y*=ed.z/o;paint()};
+{const c=$('cut'),pt=new Map(),R=()=>CW/c.clientWidth;c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);pt.set(e.pointerId,[e.clientX,e.clientY])};
+c.onpointermove=e=>{const o=pt.get(e.pointerId);if(!o||!ed?.im)return;const n=[e.clientX,e.clientY];if(pt.size===2){const[z]=[...pt].filter(([i])=>i!==e.pointerId).map(x=>x[1]),d=p=>Math.hypot(p[0]-z[0],p[1]-z[1]);pt.set(e.pointerId,n);if(d(o)>5)zoom(d(n)/d(o));return}pt.set(e.pointerId,n);ed.x+=(n[0]-o[0])*R();ed.y+=(n[1]-o[1])*R();paint()};
+c.onpointerup=c.onpointercancel=e=>pt.delete(e.pointerId);c.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY<0?1.1:1/1.1)},{passive:false});
+c.onkeydown=e=>{const m={ArrowLeft:[-8,0],ArrowRight:[8,0],ArrowUp:[0,-8],ArrowDown:[0,8]}[e.key];if(m){e.preventDefault();ed.x+=m[0];ed.y+=m[1];paint()}}}
+$('pc').onclick=()=>{ed=null;$('pv1').hidden=false;$('pv2').hidden=true;sheet()};
+const mkPerson=async(face,col,hat)=>{const id=uid()+uid(),fig=await png(await compose(face,col,hat));let fb=fig;if(face){const c=document.createElement('canvas');c.width=272;c.height=336;c.getContext('2d').drawImage(face,0,0,272,336);fb=await png(c)}await mput({id,at:Date.now(),v:0,blob:fb,thumb:fig});return id};
+$('ps').onclick=async()=>{const e=ed;if(!e||e.wait)return;e.wait=true;try{const face=cutFace(),pic=await mkPerson(face,e.col,e.hat),o={name:$('who').value.trim(),col:e.col,hat:e.hat,face:!!face,pic};if(e.q)Object.assign(e.q,o);else{const q={id:uid(),...o};people().push(q);cur.who=[...(cur.who||[]),q.id]}save();draw();$('pc').onclick();toast(weak?'만들었지만 이 화면을 닫으면 사라져요.':e.q?'아이콘을 고쳤어요.':'아이콘을 만들어 이 코스에 넣었어요.')}catch{e.wait=false;toast('저장하지 못했어요. 기기의 저장 공간을 확인해 주세요.',6500)}};
+
+/* ---------- 놀이판: 줄(row)은 맨 아래가 0, 갈래는 갈래길 바로 윗줄에 놓인다 ---------- */
+const size=()=>{const lip=all().some(b=>legT(b))?46:26;$('board').style.setProperty('--lip',lip+'px');const W=$('scr').clientWidth,g=W<600?24:46,cols=W<600?3:W<860?5:6,w=Math.min(168,Math.floor((W-g*2)/cols)),a=w*100/120;
+Object.assign(geo,{g,cols,w,a,lip,rh:a+lip+(W<600?16:22),W:w*cols+g*2,H:$('scr').clientHeight})};
+const layout=(bl,G)=>{const{g,cols,w,a,W}=G||geo,pos=new Map(),ln=[],ty=a*.74,X=c=>g+c*w;
+const turn=(x,r,r2,o)=>ln.push(Y=>`M${x} ${Y(r)+ty}C${x+o} ${Y(r)+ty} ${x+o} ${Y(r2)+ty} ${x} ${Y(r2)+ty}`);
+const branch=(f,col,row,dir)=>{const it=G?f.br:[...f.br,{k:'s:'+f.k,slot:1}];if(!it.length)return 0;const away=dir>0?col:cols-1-col;let d=away?-dir:dir,c=col+d,r=row+1;
+const ex=d>0?X(c)+3:X(c)+w-3,cx=X(col)+w/2;ln.push(Y=>`M${cx} ${Y(row)+4}Q${cx} ${Y(row+1)+ty} ${ex} ${Y(row+1)+ty}`);
+for(let i=0;i<it.length;){const edge=d>0?cols-1:0,room=Math.abs(edge-c)+1,rest=it.length-i,toMain=d===dir,n=Math.min(rest,toMain&&rest>room?Math.max(1,room-1):room);
+for(let j=0;j<n;j++)pos.set(it[i+j].k,{x:X(c+d*j),r,d,l:f.k,i:i+j});
+i+=n;const last=c+d*(n-1);if(i<it.length){if(!it[i].slot)turn(d>0?X(last)+w-3:X(last)+3,r,r+1,d*(toMain?w*.75:g*1.05));c=last;d=-d;r++}}
+return r-row};
+let row=0,dir=1,c=0,fk=null;
+(G?bl:[...bl,{k:'s',slot:1}]).forEach((b,i)=>{
+if(c>=cols||(isF(b.t)&&fk)){const nb=fk?branch(fk.b,fk.col,row,dir):0,x=dir>0?W-g-3:g+3,x0=dir>0?X(c)-3:X(cols-c)+3,r=row;
+if(!b.slot){if(c<cols)ln.push(Y=>`M${x0} ${Y(r)+ty}Q${(x0+x)/2} ${Y(r)+ty-7} ${x} ${Y(r)+ty}`);turn(x,row,row+1+nb,dir*g*1.05)}
+row+=1+nb;dir=-dir;c=0;fk=null}
+const col=dir>0?c:cols-1-c;pos.set(b.k,{x:X(col),r:row,d:dir,l:null,i});if(isF(b.t))fk={b,col};c++});
+const top=row+(fk?branch(fk.b,fk.col,row,dir):0);
+return{pos,ln,rows:top+1}};
+/* 끌고 있는 블록을 옮긴 모습 */
+const without=k=>cur.blocks.filter(b=>b.k!==k).map(b=>b.br?{...b,br:b.br.filter(x=>x.k!==k)}:b);
+const moved=()=>{if(!drag?.on||!drag.to)return cur.blocks;const bl=without(drag.b.k);lst(bl,drag.to.l).splice(drag.to.i,0,drag.b);return bl};
+const NAMED={photo:'사진 제목 (예: 단풍길)',center:'센터 이름 (예: 오색탐방지원센터)',shelter:'대피소 이름 (예: 소청대피소)',start:'등산로 이름 (예: 백담사 코스)',pass:'고개 이름 (예: 대관령)',temple:'사찰 이름 (예: 백담사)',peak:'봉 이름 (예: 신선봉)',three:'삼거리 이름 (예: 소청삼거리)',falls2:'폭포 이름 (예: 쌍폭포)',falls3:'폭포 이름 (예: 십이폭포)',falls:'폭포 이름 (예: 용소폭포)',summit:'봉우리나 산 이름 (예: 대청봉)',spire:'봉우리 이름 (예: 달마봉)',so:'소 이름 (예: 용소)',tang:'탕 이름 (예: 복숭아탕)',swing:'출렁다리 이름 (예: 감악산 출렁다리)',rock:'바위 이름 (예: 흔들바위)',rockview:'바위 이름 (예: 마당바위)',bridge:'다리 이름 (예: 금강교)'},HIGH=['summit','peak','shelter','pass','spire','view','rockview'];
+const high=b=>b.h?Number(b.h).toLocaleString('ko-KR')+'m':'';
+const label=b=>[b.n,high(b)].filter(Boolean).join(' ');
+const els=new Map(),slots=new Map();
+const draw=()=>{size();const s=$('scr'),bd=$('board'),bl=moved(),hold=drag?.on?drag.b.k:null;
+if(sel&&!loc(sel))sel=null;if(aim&&!lst(cur.blocks,aim))aim=null;
+const{pos,ln,rows}=layout(bl);if(!hold)geo.off=14+Math.max(0,(geo.H-rows*geo.rh-44)/2);
+const h=Math.max(geo.H,geo.off+rows*geo.rh+30,hold?geo.h:0),grow=h-(geo.h||h);geo.h=h;geo.pos=pos;const Y=geo.Y=r=>h-geo.off-(r+1)*geo.rh+16;
+bd.style.width=geo.W+'px';bd.style.height=h+'px';if(grow){s.scrollTop+=grow;els.forEach(e=>{e.style.transition='none';const m=e.style.transform.match(/, ?([-\d.]+)px/);if(m)e.style.transform=e.style.transform.replace(m[0],`, ${+m[1]+grow}px`)});void bd.offsetHeight;els.forEach(e=>e.style.transition='')}
+const seen=new Set();let n=0;
+const one=(b,i,f)=>{let e=els.get(b.k);if(!e){e=document.createElement('button');e.className='b';e.dataset.k=b.k;e.innerHTML=`<span class="art">${art(b.t)}<span class="ph" hidden></span><span class="sign"></span></span><span class="lip"><span></span><small></small></span>`;els.set(b.k,e)}
+seen.add(b.k);if($('tiles').children[n]!==e)$('tiles').insertBefore(e,$('tiles').children[n]||null);n++;
+const nm=label(b),g=e.querySelector('.sign');g.textContent=nm||(NAMED[b.t]?'+ 이름':'');g.classList.toggle('ask',!nm);g.classList.toggle('tight',nm.length>8);g.hidden=!g.textContent;
+const ws=words(b.t,b.n);if(ws.length){const v=e.querySelector('svg');v.querySelectorAll('text').forEach(t=>t.remove());for(const[c,x,y,z,f]of ws){const t=document.createElementNS('http://www.w3.org/2000/svg','text');t.setAttribute('class','carve');t.setAttribute('x',x);t.setAttribute('y',y);t.setAttribute('font-size',z);t.setAttribute('fill',f);t.textContent=c;v.append(t)}}
+if(DIR.has(b.t))e.querySelector('use').setAttribute('transform',pos.get(b.k).d<0?MIR:'');
+e.querySelector('.lip span').classList.toggle('long',T[b.t].length>10);e.querySelector('.lip span').textContent=T[b.t];e.setAttribute('aria-label',`${f?'갈래길 ':''}${i+1}번째 블록 ${T[b.t]} ${nm}`.trim()+(legT(b)?', '+legT(b):''));e.setAttribute('aria-pressed',b.k===sel);e.style.width=geo.w+'px';e.classList.toggle('sel',b.k===sel);e.classList.toggle('gone',b.k===hold);
+const ph=e.querySelector('.ph'),m0=b.p?.[0],big=b.t==='photo';ph.hidden=!m0;ph.classList.toggle('big',big);if(m0){const u=thumbOf(m0.id);ph.classList.toggle('left',DIR.has(b.t)&&!arrowLeft(b.t,pos.get(b.k).d));ph.style.backgroundImage=u?`url("${u}")`:'';ph.classList.toggle('vid',!!m0.v);ph.replaceChildren();if(b.p.length>1){const c=document.createElement('span');c.className='cnt';c.textContent=b.p.length;ph.append(c)}ph.classList.toggle('lost',u===null)}
+e.querySelector('small').textContent=legT(b);const p=pos.get(b.k);e.style.transform=`translate(${p.x}px, ${Y(p.r)}px)`;b.br?.forEach((x,j)=>one(x,j,b))};
+bl.forEach((b,i)=>one(b,i));els.forEach((e,k)=>{if(!seen.has(k)){e.remove();els.delete(k)}});
+pos.forEach((p,k)=>{if(k!=='s'&&!k.startsWith('s:'))return;let e=slots.get(k);if(!e){e=document.createElement('button');e.className='slot';e.dataset.l=k.slice(2);$('slots').append(e);slots.set(k,e)}
+e.hidden=!!hold;e.style.width=geo.w-6+'px';e.style.height=geo.a+geo.lip-6+'px';e.style.transform=`translate(${p.x+3}px,${Y(p.r)}px)`;const on=!sel&&(aim||'')===p.l||(!sel&&!aim&&!p.l);e.classList.toggle('aim',on&&!!aim);
+e.textContent=p.l?'갈래 이어 놓기':cur.blocks.length?'다음 블록':'시작점 블록을 놓아 보세요'});
+slots.forEach((e,k)=>{if(!pos.has(k)){e.remove();slots.delete(k)}});
+const u=geo.w/120,d=ln.map(f=>f(Y)).join('');stand();$('link').innerHTML=L(d,'#b98d55',14*u)+L(d,'#ecd09a',10.5*u);
+ui()};
+const ui=()=>{const q=sel&&loc(sel),b=q?.b,on=!!b,N=all().length,has=t=>all().some(x=>x.t===t);
+for(const x of['note','legs','pic','prev','next','dup','del'])$(x).hidden=!on;document.body.classList.toggle('pick',on);const tx=totalT();$('sum').hidden=!tx;$('sum').textContent=tx.replace(', ','\n');if(on){const fo=document.activeElement;if(fo!==$('km'))$('km').value=b.d;if(fo!==$('hr')&&fo!==$('mi')){$('hr').value=b.m>=60?Math.floor(b.m/60):'';$('mi').value=b.m%60||''}}
+$('high').hidden=!on||!HIGH.includes(b.t);$('br').hidden=!(aim&&!on||isF(b?.t));$('br').textContent=on?'갈래에 놓기':'원래 길로';
+if(on){$('pic').textContent=b.p?.length?`사진·영상 ${b.p.length}`:'사진 넣기';$('pic').disabled=busy>0}$('undo').disabled=!past.length;$('redo').disabled=!next.length;
+if(on){if(document.activeElement!==$('note'))$('note').value=b.n;if(document.activeElement!==$('high'))$('high').value=b.h||'';$('note').placeholder=NAMED[b.t]||'이름 붙이기';$('prev').disabled=q.i===0;$('next').disabled=q.i===q.a.length-1}
+$('say').textContent=on?`${q.l?'갈래길 ':''}${q.i+1}번째 ${b.n||T[b.t]}. ${legT(upto(q.l,q.i))?`여기까지 ${legT(upto(q.l,q.i))}.`:'이 구간의 거리와 시간을 적어 보세요.'}`:aim?'갈래길에 놓는 중이에요. 다 놓았으면 "원래 길로"를 누르세요.':!N?'블록을 누르면 길이 하나씩 이어져요.':cur.blocks[0]?.t!=='start'?`블록 ${N}개. 맨 앞에 시작점을 놓아 보세요.`:!has('summit')?`블록 ${N}개. 정상까지 이어 보세요.`:`블록 ${N}개로 정상까지 이어졌어요. 놓은 블록을 누르면 고칠 수 있어요.`};
+const show=k=>requestAnimationFrame(()=>{const p=geo.pos.get(k);if(!p)return;const y=geo.Y(p.r),s=$('scr');if(y<s.scrollTop+10||y+geo.rh>s.scrollTop+s.clientHeight)s.scrollTo({top:y-s.clientHeight/2+geo.rh/2,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});
+const after=b=>{if(b.t==='fork'){sel=null;aim=b.k;draw()}show(b.t==='fork'?'s:'+b.k:b.k)};
+const add=(t,quiet)=>{const q=sel&&loc(sel),l=q?q.l:aim;if(isF(t)&&l){toast('갈래 안에서는 길을 또 나눌 수 없어요.');return}
+const b=mk(t);change(()=>{const a=lst(cur.blocks,l);a.splice(q?q.i+1:a.length,0,b);if(q)sel=b.k});after(b);if(t==='photo'&&!quiet)ask(b.k);return b.k};
+const move=d=>{const q=loc(sel);if(!q||!q.a[q.i+d])return;change(()=>{q.a.splice(q.i,1);q.a.splice(q.i+d,0,q.b)});show(sel)};
+const drop=()=>{const q=loc(sel);if(!q)return;change(()=>{q.a.splice(q.i,1);sel=null});toast(`${T[q.b.t]} 블록을 ${q.b.br?.length?'갈래째 ':''}뺐어요. "되돌리기"로 되살릴 수 있어요.`)};
+
+/* ---------- 끌어서 옮기기: 마우스는 바로, 손가락은 꾹 누른 뒤 ---------- */
+let ghost,eat=false,hold,raf=0;
+const over=(x,y)=>{const r=$('scr').getBoundingClientRect();if(x<r.left||x>r.right||y<r.top||y>r.bottom)return null;const o=$('board').getBoundingClientRect();let to=null,bd=1e9;
+drag.base.forEach(p=>{if(p.l&&drag.b.br)return;const d=(p.x+geo.w/2-(x-o.left))**2+(geo.off+(p.r+1)*geo.rh-16-geo.a/2-(o.bottom-y))**2;if(d<bd){bd=d;to=p}});return to};
+const lift=()=>{drag.on=true;drag.b=drag.k?loc(drag.k).b:mk(drag.t);drag.base=layout(without(drag.k)).pos;ghost=document.createElement('div');ghost.id='ghost';ghost.innerHTML=art(drag.t);document.body.append(ghost);navigator.vibrate?.(15);glide()};
+const glide=()=>{if(!drag?.on)return;ghost.style.transform=`translate(${drag.x-55}px,${drag.y-60}px)`;const p=over(drag.x,drag.y),o=drag.to;if(!drag.drawn||p?.l!==o?.l||p?.i!==o?.i){drag.to=p;drag.drawn=1;draw()}};
+const edge=()=>{if(!drag?.on){raf=0;return}const s=$('scr'),r=s.getBoundingClientRect(),y=drag.y;if(drag.x>r.left&&drag.x<r.right){if(y>r.top&&y<r.top+40)s.scrollTop-=6;else if(y<r.bottom&&y>r.bottom-40)s.scrollTop+=6}raf=requestAnimationFrame(edge)};
+const end=ok=>{clearTimeout(hold);if(!drag)return;const g=drag;if(!g.on){drag=null;return}const bl=moved();drag=null;ghost.remove();eat=true;setTimeout(()=>eat=false,60);
+if(ok&&g.to&&JSON.stringify(bl)!==JSON.stringify(cur.blocks)){change(()=>{cur.blocks=bl});if(!g.k){after(g.b);if(g.b.t==='photo')ask(g.b.k)}}else draw()};
+document.addEventListener('pointerdown',e=>{if(e.button||drag)return;const p=e.target.closest('.p'),b=e.target.closest('.b');if(!p&&!b)return;
+const k=b?.dataset.k;drag={k,t:p?p.dataset.t:loc(k).b.t,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,id:e.pointerId,touch:e.pointerType!=='mouse',to:null};
+if(drag.touch)hold=setTimeout(()=>{if(drag){lift();raf||=requestAnimationFrame(edge)}},280)});
+document.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;drag.x=e.clientX;drag.y=e.clientY;
+if(!drag.on&&Math.hypot(drag.x-drag.sx,drag.y-drag.sy)>7){if(drag.touch){clearTimeout(hold);drag=null;return}lift();raf||=requestAnimationFrame(edge)}glide()});
+document.addEventListener('pointerup',e=>{if(drag&&e.pointerId===drag.id)end(true)});
+document.addEventListener('pointercancel',()=>end(false));
+document.addEventListener('touchmove',e=>{if(drag?.on)e.preventDefault()},{passive:false});
+document.addEventListener('contextmenu',e=>{if(e.target.closest('.b,.p'))e.preventDefault()});
+
+/* ---------- 누르기 ---------- */
+document.addEventListener('click',e=>{if(eat){eat=false;return}const p=e.target.closest('.p'),b=e.target.closest('.b'),s=e.target.closest('.slot');
+if(p)add(p.dataset.t);else if(b){const nm=e.target.closest('.sign'),ph=e.target.closest('.ph');sel=sel===b.dataset.k&&!nm&&!ph?null:b.dataset.k;aim=null;if(sel&&crew().length){cur.at=sel;save()}draw();if(nm)$('note').focus();if(ph)openPics(sel)}
+else if(s){sel=null;aim=s.dataset.l||null;draw()}else if(e.target.closest('main')&&sel){sel=null;draw()}});
+$('undo').onclick=()=>step(past,next);$('redo').onclick=()=>step(next,past);
+$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);$('del').onclick=drop;
+$('dup').onclick=()=>{const q=loc(sel);if(q)add(q.b.t)};
+$('br').onclick=()=>{if(sel){aim=sel;sel=null;draw();show('s:'+aim)}else{aim=null;draw();show('s')}};
+let noted=null;
+const write=(f,v)=>{const q=loc(sel);if(!q)return;if(noted!==f+sel){noted=f+sel;past.push(JSON.stringify(cur.blocks));next=[]}q.b[f]=v;save();draw()};
+$('note').oninput=e=>write('n',e.target.value.trim());
+$('high').oninput=e=>{const v=e.target.value.replace(/\D/g,'').slice(0,4);if(v!==e.target.value)e.target.value=v;write('h',v)};
+$('km').oninput=e=>{const v=num(e.target.value);if(v!==e.target.value)e.target.value=v;write('d',v)};
+for(const x of['hr','mi'])$(x).oninput=e=>{const v=e.target.value.replace(/\D/g,'').slice(0,x==='hr'?2:3);if(v!==e.target.value)e.target.value=v;write('m',(+$('hr').value||0)*60+(+$('mi').value||0))};
+for(const x of['km','hr','mi','note','high']){$(x).onblur=()=>{noted=null;setTimeout(ui)};$(x).onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){sel=null;e.target.blur();draw()}}}
+$('name').oninput=e=>{cur.name=e.target.value;save()};
+document.addEventListener('keydown',e=>{if(e.target.matches('input')||document.querySelector('dialog[open]'))return;
+if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?step(next,past):step(past,next)}
+else if(sel&&(e.key==='Delete'||e.key==='Backspace')){e.preventDefault();drop()}
+else if(e.key==='Escape'){if(drag)end(false);else{sel=aim=null;draw()}}});
+const line=(b,i,l=null)=>{const g=legT(b),u=legT(upto(l,i));return`${i+1}. ${T[b.t]}${label(b)?` (${label(b)})`:''}${b.p?.length?` [사진·동영상 ${b.p.length}개]`:''}${g?` - ${g}${u!==g?` (여기까지 ${u})`:''}`:''}`};
+/* ---------- 내보내기: 제목과 코스 전체를 그림 한 장으로 ---------- */
+let dl=null;window.claude?.use?.('downloads').then(x=>dl=x).catch(()=>{});
+const textOf=()=>`${cur.name||'이름 없는 코스'}\n`+cur.blocks.map((b,i)=>[line(b,i),...(b.br||[]).map((x,j)=>'   갈래 '+line(x,j,b.k))].join('\n')).join('\n')+(totalT()?`\n${totalT()}`:'');
+const poster=async()=>{const n=cur.blocks.length,cols=Math.min(6,Math.max(3,Math.ceil(Math.sqrt(n*1.7)))),w=240,a=200,g=90,ex=all().some(b=>legT(b))?34:0,rh=290+ex,G={g,cols,w,a,rh,W:w*cols+g*2};
+const{pos,ln,rows}=layout(cur.blocks,G),W=G.W,wk=crew(),pr=wk.length?Math.floor((W-80)/150):1,HP=Math.ceil(wk.length/pr)*250,H=270+HP+rows*rh+70,Y=r=>H-70-(r+1)*rh+36,bl=all(),at=b=>{const p=pos.get(b.k);return[p.x,Y(p.r)]};
+const d=ln.map(f=>f(Y)).join(''),kinds=[...new Set(bl.map(b=>b.t))],pic=k=>S.find(s=>s[0]===k)[2];
+const ridge=[['#8cc6dc','M0 40C8 36 14 22 22 20S34 34 42 30 56 9 64 8 78 30 86 27 96 20 100 21V100H0Z'],['#69adc0','M0 56C10 54 16 40 26 40S44 58 54 52 70 34 80 36 94 50 100 48V100H0Z'],['#4b9387','M0 66C12 60 22 66 34 70S58 62 70 60 90 70 100 66V100H0Z'],['#357a5c','M0 86C16 78 30 84 48 87S82 78 100 84V100H0Z']];
+const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs>${kinds.map(k=>`<symbol id="x-${k}" viewBox="0 0 120 100">${pic(k)}</symbol>`).join('')}<clipPath id="cp"><path d="M0 14Q0 0 14 0H226Q240 0 240 14V200H0Z"/></clipPath></defs><rect width="${W}" height="${H}" fill="#a6dcf2"/><g transform="scale(${W/100} ${H/100})">${ridge.map(([f,p])=>P(p,f)).join('')}</g>${L(d,'#b98d55',28)+L(d,'#ecd09a',21)}${bl.map(b=>{const[x,y]=at(b);return `<g transform="translate(${x} ${y})">${B(43,-11,48,18,'#fff8e6',7)+B(149,-11,48,18,'#fff8e6',7)+[[254,'#0f2f3a55'],[248,'#dcc79c'],[240,'#fff8e6']].map(([y,c])=>P(`M0 196H240V${y+ex-16}Q240 ${y+ex} 224 ${y+ex}H16Q0 ${y+ex} 0 ${y+ex-16}Z`,c)).join('')}<g clip-path="url(#cp)"><use href="#x-${b.t}" width="240" height="200"${DIR.has(b.t)&&pos.get(b.k).d<0?' transform="matrix(-1 0 0 1 240 0)"':''}/></g></g>`}).join('')}</svg>`;
+const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);await im.decode();
+try{await document.fonts.load('40px Jua',(cur.name||'')+'원래길갈래까지전체시간분k.-,'+bl.map(b=>b.n+T[b.t]).join('')+wk.map(p=>p.name).join('')+'등산로정상블록개0123456789m,·')}catch{}
+const k=Math.min(1,Math.sqrt(16e6/(W*H))),c=document.createElement('canvas');c.width=Math.floor(W*k);c.height=Math.floor(H*k);const x=c.getContext('2d');x.scale(k,k);x.drawImage(im,0,0,W,H);
+const F='Jua,"Apple SD Gothic Neo","Malgun Gothic",sans-serif',put=(t,px,py,s,col,max,al='center')=>{x.textAlign=al;x.textBaseline='middle';x.fillStyle=col;do x.font=`${s}px ${F}`;while(x.measureText(t).width>max&&--s>12);x.fillText(t,px,py);return Math.min(max,x.measureText(t).width)};
+put(cur.name.trim()||'나의 등산코스',W/2,104,84,'#15313a',W-g*2);
+const top=bl.find(b=>b.t==='summit'),sub=[top&&label(top)&&`정상 ${label(top)}`,`블록 ${bl.length}개`].filter(Boolean).join(' · ');if(totalT())put(totalT(),W/2,232,38,'#8a2f1d',W-g*2);put(sub,W/2,184,36,'#234b58',W-g*2);
+for(let i=0;i<wk.length;i++){const rec=await mget(wk[i].pic);if(!rec)continue;let im2;try{im2=await createImageBitmap(rec.thumb)}catch{continue}const row=Math.floor(i/pr),n=Math.min(pr,wk.length-row*pr),cx=W/2+(i%pr-(n-1)/2)*150,ty=262+row*250;x.drawImage(im2,cx-57,ty,114,178.6);if(wk[i].name){x.fillStyle='#fff8e6';x.beginPath();x.roundRect(cx-68,ty+184,136,38,19);x.fill();put(wk[i].name,cx,ty+204,26,'#3a2a17',122)}}
+for(const b of bl){const m=b.p?.[0];if(!m)continue;const rec=await mget(m.id);if(!rec?.thumb)continue;let i;try{i=await createImageBitmap(rec.thumb)}catch{continue}const[px,py]=at(b),big=b.t==='photo',lf=DIR.has(b.t)&&!arrowLeft(b.t,pos.get(b.k).d),[qx,qy,qw,qh]=big?[px+28,py+16,184,100]:[lf?px+8:px+160,py+8,72,72];
+if(!big){x.fillStyle='#fff';x.beginPath();x.roundRect(qx-4,qy-4,qw+8,qh+8,10);x.fill()}const z=Math.max(qw/i.width,qh/i.height),sw=qw/z,sh=qh/z;x.drawImage(i,(i.width-sw)/2,(i.height-sh)/2,sw,sh,qx,qy,qw,qh);
+if(m.v){const cx=qx+qw/2,cy=qy+qh/2;x.fillStyle='#000a';x.beginPath();x.arc(cx,cy,20,0,7);x.fill();x.fillStyle='#fff';x.beginPath();x.moveTo(cx-6,cy-10);x.lineTo(cx+11,cy);x.lineTo(cx-6,cy+10);x.fill()}}
+for(const b of bl){const[px,py]=at(b),nm=label(b);put(T[b.t],px+120,py+219,30,'#3a2a17',224);if(legT(b))put(legT(b),px+120,py+252,27,'#8a2f1d',224);
+for(const[c,wx,wy,z,f]of words(b.t,b.n))put(c,px+wx*2,py+wy*2-z*.7,z*2,f,104);
+if(nm){x.font=`28px ${F}`;const m=Math.min(228,x.measureText(nm).width+28);x.fillStyle='#a86f3f';x.beginPath();x.roundRect(px+120-m/2,py+154,m,41,8);x.fill();x.fillStyle='#6b4326';x.beginPath();x.roundRect(px+122-m/2,py+156,m-4,37,6);x.fill();put(nm,px+120,py+175,28,'#fff8e6',m-20)}}
+return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(Error('png')),'image/png'))};
+const fname=()=>(cur.name.trim()||'나의 등산코스').replace(/[\\/:*?"<>|]/g,' ').replace(/\s+/g,' ').trim()||'등산코스';
+let shot=null,url=null,job=0,wait;
+const tell=m=>$('exs').textContent=m;
+const render=async()=>{const me=++job;shot=null;$('png').disabled=true;tell('그림을 만드는 중이에요.');try{const b=await poster();if(me!==job)return;shot=b;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(b);$('pv').src=url;$('pv').alt=`${cur.name||'나의 등산코스'} 코스 그림`;$('pv').hidden=false;$('png').disabled=false;tell('')}catch{if(me===job)tell('그림을 만들지 못했어요. 창을 닫고 다시 해 보세요.')}};
+const keep=async(ext,data)=>{if(!dl){tell(ext==='png'?'이 화면에서는 바로 저장이 안 돼요. 위 그림을 오른쪽 단추로 누르거나 꾹 눌러 저장해 주세요.':'이 화면에서는 파일 저장이 안 돼요.');return}
+try{await dl.save({filename:`${fname()}.${ext}`,data});tell('내보냈어요.')}catch(e){tell(e?.code==='declined'?'저장을 그만두었어요.':e?.code==='rate_limited'?'잠시 뒤에 다시 눌러 주세요.':'저장하지 못했어요. 위 그림을 오른쪽 단추로 누르거나 꾹 눌러 저장해 보세요.')}};
+$('out').onclick=()=>{if(!cur.blocks.length){toast('먼저 블록을 놓아 주세요.');return}$('title').value=cur.name;$('pv').hidden=true;$('exd').showModal();render()};
+$('title').oninput=e=>{cur.name=$('name').value=e.target.value;save();job++;$('png').disabled=true;clearTimeout(wait);wait=setTimeout(render,350)};
+$('png').onclick=()=>shot&&keep('png',shot);
+const packing=async()=>{const c=cur,media={};let v=0;const keepC=c.cover&&await mget(c.cover);if(keepC&&!keepC.v)media[c.cover]=await b64(keepC.blob);for(const m of all().flatMap(b=>b.p||[])){if(m.v){v++;continue}const r=await mget(m.id);if(r)media[m.id]=await b64(r.blob)}const ps=[];for(const q of crew()){const r=q.face&&await mget(q.pic);ps.push({name:q.name,col:q.col,hat:q.hat,...(r?{face:await b64(r.blob)}:{})})}return{v,text:JSON.stringify({kind:'hike-course',v:1,name:c.name,...(media[c.cover]?{cover:c.cover}:{}),blocks:c.blocks,...(ps.length?{people:ps}:{}),...(Object.keys(media).length?{media}:{})},null,1)}};
+$('file').onclick=async()=>{const r=await packing();await keep('json',r.text);if(crew().length)$('exs').textContent+=' 함께 걷는 사람의 얼굴 사진도 담겨 있어요.';if(r.v)$('exs').textContent+=' 동영상은 커서 코스 파일에 담기지 않아요.'};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(textOf());tell('코스를 글로 복사했어요. 원하는 곳에 붙여 넣으세요.')}catch{tell('이 화면에서는 복사가 막혀 있어요.')}};
+$('exc').onclick=()=>$('exd').close();
+$('open').onclick=()=>$('pick').click();
+$('pick').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await f.text());if(j.kind!=='hike-course'||!Array.isArray(j.blocks))throw 0;
+const str=(v,n)=>typeof v==='string'?v.slice(0,n):'',fix=(a,deep)=>a.filter(b=>b&&Object.hasOwn(T,b.t)&&(deep||!isF(b.t))).map(b=>({...mk(b.t,str(b.n,16),deep&&Array.isArray(b.br)?fix(b.br,false):[]),h:str(b.h,4).replace(/\D/g,''),d:num(str(b.d,6)),m:Math.min(5999,Math.max(0,Math.round(+b.m)||0)),...pics(b)}));
+const mp=new Map();for(const[id,v]of Object.entries(j.media&&typeof j.media==='object'?j.media:{})){const f=unb64(v);if(!f)continue;const n=uid()+uid();try{await mput({id:n,at:Date.now(),v:0,...await readPic(f)});mp.set(id,n)}catch{}}
+const pics=b=>{const p=(Array.isArray(b.p)?b.p:[]).slice(0,MAXN).filter(m=>m&&mp.has(m.id)).map(m=>({id:mp.get(m.id),v:0}));return p.length?{p}:{}};
+const who=[];for(const q of(Array.isArray(j.people)?j.people:[]).slice(0,MAXP)){if(!q)continue;const col=COL.includes(q.col)?q.col:COL[0],hat=HATS.some(h=>h[0]===q.hat)?q.hat:'',nm=str(q.name,10),f=unb64(q.face);let face=null;if(f)try{face=await createImageBitmap(f)}catch{}
+const same=people().find(p=>nm&&p.name===nm&&p.col===col&&p.hat===hat&&p.face===!!face);if(same){who.push(same.id);continue}if(people().length>=MAXP)break;try{const n={id:uid(),name:nm,col,hat,face:!!face,pic:await mkPerson(face,col,hat)};people().push(n);who.push(n.id)}catch{}}
+const c={id:uid(),who,name:str(j.name,40),...(mp.has(j.cover)?{cover:mp.get(j.cover)}:{}),blocks:fix(j.blocks,true)};D.courses.unshift(c);pick(c.id);$('dlg').close();toast('코스 파일을 열었어요.')}catch{$('dlg').close();toast('코스 파일이 아니에요. "코스 파일 저장"으로 만든 파일을 골라 주세요.')}};
+const blank=()=>{const c={id:uid(),name:'',blocks:[]};D.courses.unshift(c);pick(c.id)};
+$('new').onclick=()=>{if(!cur.blocks.length&&!cur.name){toast('이미 빈 코스예요. 블록을 놓아 보세요.');return}blank();toast('새 코스예요. 하던 코스는 "내 코스"에 있어요.')};
+let bin=null;
+const FACE=['summit','peak','spire','falls3','falls2','falls','temple','rockview','swing'];
+const every=c=>c.blocks.flatMap(b=>[b,...(b.br||[])]);
+const list=()=>{const l=$('list');l.textContent='';const el=(t,x,c)=>{const e=document.createElement(t);if(x)e.textContent=x;if(c)e.className=c;return e};
+for(const c of D.courses){const bs=every(c),nm=c.name||'이름 없는 코스',card=el('div','','card'+(c===cur?' now':'')),o=el('button','','o'),v=el('span','','cov'),id=c.cover||bs.flatMap(b=>b.p||[])[0]?.id,u=id&&thumbOf(id);
+if(u)v.style.backgroundImage=`url("${u}")`;else if(!id||u===null||u===''){const f=FACE.map(t=>bs.find(b=>b.t===t)).find(Boolean)||bs[0];v.innerHTML=art(f?f.t:'start',f?f.n:'').replace('<svg ','<svg preserveAspectRatio="xMidYMin slice" ')}
+const leg=legT(sum(c.blocks));o.append(v,el('b',nm),el('small',[bs.length?`블록 ${bs.length}개`:'빈 코스',leg].filter(Boolean).join(' · ')));o.setAttribute('aria-label',nm+' 열기');o.onclick=()=>{pick(c.id);$('dlg').close()};
+const w=el('div','','row'),p=el('button',c.cover?'대표 사진 바꾸기':'대표 사진 넣기');p.setAttribute('aria-label',`${nm} ${p.textContent}`);p.onclick=()=>ask('cover:'+c.id);const ws=(c.who||[]).map(i=>(D.people||[]).find(p=>p.id===i)).filter(Boolean);if(ws.length){const g=el('span','','crowd');for(const q of ws.slice(0,7)){const i=el('i'),u=thumbOf(q.pic);if(u)i.style.backgroundImage=`url("${u}")`;g.append(i)}g.title=ws.map(q=>q.name).filter(Boolean).join(', ');o.append(g)}w.append(p);
+if(c.cover){const q=el('button','사진 빼기');q.onclick=()=>{delete c.cover;save();list()};w.append(q)}
+const x=el('button','지우기');x.setAttribute('aria-label',nm+' 지우기');x.onclick=()=>{bin={c,i:D.courses.indexOf(c)};D.courses.splice(bin.i,1);if(!D.courses.length)D.courses.push({id:uid(),name:'',blocks:[]});if(c===cur)pick(D.courses[0].id);else save();list()};w.append(x);if(bs.length){const g=el('button','3D로 걷기','go');g.setAttribute('aria-label',nm+' 3D로 걷기');g.onclick=()=>{pick(c.id);walk(c)};w.prepend(g)}card.append(o,w);l.append(card)}
+if(bin){const u=el('button','방금 지운 코스 되살리기');u.onclick=()=>{D.courses.splice(bin.i,0,bin.c);bin=null;save();list()};l.append(u)}};
+const home=()=>{bin=null;list();$('dlg').showModal();$('dlg').scrollTop=0};
+{const h=$('bg').cloneNode(true);h.id='hb';$('dlg').prepend(h)}
+$('mine').onclick=home;$('close').onclick=()=>$('dlg').close();
+$('hn').onclick=()=>{if(cur.blocks.length||cur.name)blank();$('dlg').close();$('name').focus()};
+$('ex').onclick=()=>{const c=example();D.courses.push(c);pick(c.id);$('dlg').close()};
+const ro=new ResizeObserver(()=>{if(cur){draw();if(sel&&!drag)show(sel)}});
+const clean=a=>a.filter(b=>T[b.t]).map(b=>{b.n=b.n||'';b.h=b.h||'';b.d=b.d||'';b.m=+b.m||0;if(!Array.isArray(b.p))delete b.p;if(isF(b.t))b.br=clean(b.br||[]);return b});
+const boot=d=>{let s;try{s=JSON.parse(localStorage.getItem(KEY))}catch{}if(!valid(s))s=valid(d)?d:null;if(!s){const c=example();s={courses:[c],cur:c.id}}
+for(const c of s.courses)c.blocks=clean(c.blocks);D=s;pick(D.cur);sweep();if(!d)home();ro.observe($('scr'))};
+/* ---------- 앱: 3D로 걷기, 설치, 알리기 ---------- */
+const walk=c=>{if(!c.blocks.length){toast('먼저 블록을 놓아 주세요.');return}save();location.href='walk.html#course='+encodeURIComponent(c.id)};
+$('go3').onclick=()=>walk(cur);
+const guide=()=>{const A=window.APP,ol=$('il'),put=a=>{ol.textContent='';for(const s of a){const l=document.createElement('li');l.textContent=s;ol.append(l)}};$('iy').hidden=true;$('iw').hidden=true;ol.hidden=false;
+if(A.inapp){$('ip').textContent='지금은 다른 앱 안에서 열려 있어요. 여기서 만든 코스는 나중에 사라질 수 있으니, 먼저 '+(A.iOS?'사파리':'크롬')+'에서 열어 주세요.';put(['화면 구석의 점 세 개나 공유 단추를 누르세요.',`"다른 브라우저로 열기"나 "${A.iOS?'Safari':'Chrome'}로 열기"를 고르세요.`]);if(A.kakao){$('iy').hidden=false;$('iy').textContent='다른 브라우저로 열기';$('iy').onclick=()=>location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(A.home)}}
+else if(A.canAsk){$('ip').textContent='화면에 아이콘이 생기고, 인터넷이 없어도 열려요.';ol.hidden=true;$('iy').hidden=false;$('iy').textContent='설치하기';$('iy').onclick=async()=>{const ok=await A.install();$('ind').close();if(ok)toast('설치했어요. 화면의 "등산코스" 아이콘으로 여세요.')}}
+else if(A.iOS){$('ip').textContent='화면에 아이콘이 생기고, 인터넷이 없어도 열려요.';put(['화면의 공유 단추(네모에서 위로 나가는 화살표)를 누르세요.','"홈 화면에 추가"를 누르세요.','"추가"를 누르세요.']);$('iw').hidden=false;$('iw').textContent='설치한 앱에는 지금 이 화면의 코스가 옮겨지지 않아요. 이미 만든 코스는 "코스 파일 저장"으로 남겨 앱에서 여세요.'}
+else{$('ip').textContent='화면에 아이콘이 생기고, 인터넷이 없어도 열려요.';put(A.android?['브라우저의 메뉴(점 세 개)를 누르세요.','"홈 화면에 추가"나 "앱 설치"를 누르세요.']:['크롬이나 엣지로 이 화면을 여세요.','주소창 오른쪽의 설치 아이콘을 누르세요.'])}
+$('ind').showModal()};
+$('ins').onclick=guide;$('ix').onclick=()=>$('ind').close();$('ins').hidden=window.APP.installed;window.APP.onChange(()=>$('ins').hidden=window.APP.installed);
+$('tellf').onclick=async()=>{const url=window.APP.home,d={title:'한국의 산, 등산코스 만들기',text:'다녀온 산길을 그림 블록으로 짜고 3D로 걸어 보세요.',url};if(navigator.share)try{await navigator.share(d);return}catch(e){if(e.name==='AbortError')return}
+try{await navigator.clipboard.writeText(url);toast('앱 주소를 복사했어요. 붙여 넣어 보내세요.')}catch{toast(url,9000)}};
+const hot=null;hot?.snapshot?.(()=>D);
+if(hot?.ready)hot.ready(boot);else boot(hot?.data);
+}</script></body></html>
