@@ -5,7 +5,46 @@
 <meta property="og:title" content="한국의 산, 등산코스 만들기"><meta property="og:description" content="다녀온 산길을 그림 블록으로 짜고 3D로 걸어 보세요.">
 <meta name="theme-color" content="#256c93"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="등산코스"><meta name="referrer" content="no-referrer">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon-180.png"><link rel="stylesheet" href="fonts.css">
-<script src="app.js"></script>
+<script>/* 두 화면이 함께 쓰는 앱 기능: 파일 저장, 인터넷 없이 열기, 설치 */
+(()=>{
+const UA=navigator.userAgent,iOS=/iPhone|iPad|iPod/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1);
+/* 화면의 "저장" 단추가 부르는 곳. 아이폰은 공유 창으로, 나머지는 내려받기로 저장한다 */
+const save=async({filename,data})=>{if(APP.kakao){APP.move('save');throw{code:'declined'}}const type=filename.endsWith('.json')?'application/json':data.type||'',blob=data instanceof Blob?data:new Blob([data],{type});
+if(iOS&&navigator.canShare){const f=new File([blob],filename,{type:type||blob.type});if(navigator.canShare({files:[f]}))try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')throw{code:'declined'}}}
+const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)};
+window.claude={use:async()=>({save})};
+if('serviceWorker'in navigator&&location.protocol==='https:'||location.hostname==='localhost')navigator.serviceWorker?.register('sw.js').catch(()=>{});
+let ask=null;const heard=[];
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;heard.forEach(f=>f())});
+addEventListener('appinstalled',()=>{ask=null;heard.forEach(f=>f())});
+const APP=window.APP={iOS,kakao:/KAKAOTALK/i.test(UA),inapp:/KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\//i.test(UA),android:/Android/.test(UA),
+get installed(){return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true},
+get canAsk(){return!!ask},onChange:f=>heard.push(f),
+install:async()=>{const a=ask;ask=null;a.prompt();return(await a.userChoice).outcome==='accepted'},
+home:location.href.replace(/[?#].*$/,'').replace(/[^/]*$/,'')};
+
+/* ---------- 카카오톡 안에서 열렸을 때 ----------
+   카카오톡 안의 브라우저는 앱이 만든 파일을 내려받지 못한다. 그래서 휴대폰의 진짜 브라우저로 넘긴다.
+   저장 공간이 서로 달라, 여기서 짠 코스는 주소 뒤(#take=)에 글자로 담아 보낸다. # 뒤는 서버로 가지 않는다. 사진·영상은 커서 못 담는다 */
+const EX='start,valley,fir,oak,pine,rest,deck,falls,swing,gorge,cliffwalk,spire,stairs,view,azalea,fork,ridge,summit';
+const mine=()=>{try{const d=JSON.parse(localStorage.getItem('hike-course-v1')),pp=d.people||[];return d.courses.filter(c=>c.blocks?.length&&!(c.name==='청운산 종주 (보기)'&&c.blocks.map(b=>b.t).join()===EX&&!c.who?.length&&!/"p":\[\{|"d":"[^"]|"h":"[^"]/.test(JSON.stringify(c.blocks)))).map(c=>{
+const f=b=>({t:b.t,...(b.n&&{n:b.n}),...(b.h&&{h:b.h}),...(b.d&&{d:b.d}),...(b.m&&{m:b.m}),...(b.br?.length&&{br:b.br.map(f)})}),w=(c.who||[]).map(i=>pp.find(p=>p.id===i)).filter(Boolean).map(p=>({name:p.name,col:p.col,hat:p.hat}));
+return{pics:JSON.stringify(c.blocks).includes('"p":[{')||w.length&&(c.who||[]).some(i=>pp.find(p=>p.id===i)?.face),c:{name:c.name,blocks:c.blocks.map(f),...(w.length&&{people:w})}}})}catch{return[]}};
+const pour=async(b,T)=>new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new T('deflate-raw'))).arrayBuffer());
+const pack=async o=>{const b=new TextEncoder().encode(JSON.stringify(o));let k='j',z=b;try{z=await pour(b,CompressionStream);k='z'}catch{}let s='';for(const x of z)s+=String.fromCharCode(x);return k+btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+APP.unpack=async s=>{const x=atob(s.slice(1).replace(/-/g,'+').replace(/_/g,'/')),b=Uint8Array.from(x,c=>c.charCodeAt(0));return JSON.parse(new TextDecoder().decode(s[0]==='z'?await pour(b,DecompressionStream):b))};
+const MAXU=12000,out=u=>{location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(u)};
+/* 옮길 주소를 만든다. 너무 길면 뒤쪽(오래된) 코스부터 뺀다 */
+const ship=async()=>{const all=mine();let l=all.slice(),u=APP.home;while(l.length){u=APP.home+'#take='+await pack(l.map(x=>x.c));if(u.length<=MAXU)break;l.pop();u=APP.home}return{u,n:l.length,left:all.length-l.length,pics:l.some(x=>x.pics)}};
+APP.move=async why=>{const r=await ship();/* 카카오톡 메뉴의 "다른 브라우저로 열기"를 눌러도 코스가 함께 가게 한다 */try{history.replaceState(null,'',r.u)}catch{}
+document.getElementById('kko')?.remove();const d=document.createElement('dialog'),el=(t,x,c)=>{const e=document.createElement(t);e.textContent=x;if(c)e.className=c;return e};d.id='kko';d.style.width='min(440px,94vw)';
+d.append(el('h2',APP.iOS?'사파리에서 열어 주세요':'크롬이나 삼성 인터넷에서 열어 주세요'),el('p',(why==='save'?'카카오톡 안에서는 동영상과 파일을 저장할 수 없어요. ':'카카오톡 안에서는 동영상을 저장할 수 없고, 만든 코스가 사라질 수 있어요. ')+'아래 단추를 누르면 휴대폰의 브라우저에서 이어서 열려요.'));
+if(r.n)d.append(el('p',`여기서 만든 코스 ${r.n}개도 함께 옮겨요.`+(r.left?` ${r.left}개는 너무 길어서 옮기지 못해요.`:'')+(r.pics?' 사진과 영상은 옮겨지지 않으니, 새로 열린 곳에서 다시 넣어 주세요.':'')));
+const go=el('button',r.n?'코스 가지고 옮기기':'브라우저에서 열기','go'),no=el('button','여기서 둘러보기'),w=document.createElement('div');w.style.cssText='display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px';w.append(go,no);go.onclick=()=>out(r.u);no.onclick=()=>d.close();
+d.append(w,el('p','단추를 눌러도 안 열리면, 카카오톡 화면 구석의 메뉴(점 세 개나 공유 그림)에서 "다른 브라우저로 열기"를 누르세요.'));d.lastChild.style.margin='0';document.body.append(d);d.showModal()};
+if(APP.kakao)addEventListener('load',()=>{let first=true;try{first=!sessionStorage.getItem('kko');sessionStorage.setItem('kko','1')}catch{}if(!first)return;/* 여기서 만든 코스가 없으면 묻지 않고 바로 넘긴다 */if(!mine().length)out(APP.home);APP.move()});
+})();
+</script>
 
 <meta name="viewport" content="width=device-width,initial-scale=1">
 
@@ -474,8 +513,8 @@ for(const c of s.courses)c.blocks=clean(c.blocks);D=s;pick(D.cur);sweep();if(!d)
 /* ---------- 앱: 3D로 걷기, 설치, 알리기 ---------- */
 const walk=c=>{if(!c.blocks.length){toast('먼저 블록을 놓아 주세요.');return}save();location.href='walk.html#course='+encodeURIComponent(c.id)};
 $('go3').onclick=()=>walk(cur);
-const guide=()=>{const A=window.APP,ol=$('il'),put=a=>{ol.textContent='';for(const s of a){const l=document.createElement('li');l.textContent=s;ol.append(l)}};$('iy').hidden=true;$('iw').hidden=true;ol.hidden=false;
-if(A.inapp){$('ip').textContent='지금은 다른 앱 안에서 열려 있어요. 여기서 만든 코스는 나중에 사라질 수 있으니, 먼저 '+(A.iOS?'사파리':'크롬')+'에서 열어 주세요.';put(['화면 구석의 점 세 개나 공유 단추를 누르세요.',`"다른 브라우저로 열기"나 "${A.iOS?'Safari':'Chrome'}로 열기"를 고르세요.`]);if(A.kakao){$('iy').hidden=false;$('iy').textContent='다른 브라우저로 열기';$('iy').onclick=()=>location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(A.home)}}
+const guide=()=>{if(window.APP.kakao){window.APP.move();return}const A=window.APP,ol=$('il'),put=a=>{ol.textContent='';for(const s of a){const l=document.createElement('li');l.textContent=s;ol.append(l)}};$('iy').hidden=true;$('iw').hidden=true;ol.hidden=false;
+if(A.inapp){$('ip').textContent='지금은 다른 앱 안에서 열려 있어요. 여기서 만든 코스는 나중에 사라질 수 있으니, 먼저 '+(A.iOS?'사파리':'크롬')+'에서 열어 주세요.';put(['화면 구석의 점 세 개나 공유 단추를 누르세요.',`"다른 브라우저로 열기"나 "${A.iOS?'Safari':'Chrome'}로 열기"를 고르세요.`]);}
 else if(A.canAsk){$('ip').textContent='화면에 아이콘이 생기고, 인터넷이 없어도 열려요.';ol.hidden=true;$('iy').hidden=false;$('iy').textContent='설치하기';$('iy').onclick=async()=>{const ok=await A.install();$('ind').close();if(ok)toast('설치했어요. 화면의 "등산코스" 아이콘으로 여세요.')}}
 else if(A.iOS){$('ip').textContent='화면에 아이콘이 생기고, 인터넷이 없어도 열려요.';put(['화면의 공유 단추(네모에서 위로 나가는 화살표)를 누르세요.','"홈 화면에 추가"를 누르세요.','"추가"를 누르세요.']);$('iw').hidden=false;$('iw').textContent='설치한 앱에는 지금 이 화면의 코스가 옮겨지지 않아요. 이미 만든 코스는 "코스 파일 저장"으로 남겨 앱에서 여세요.'}
 else{$('ip').textContent='화면에 아이콘이 생기고, 인터넷이 없어도 열려요.';put(A.android?['브라우저의 메뉴(점 세 개)를 누르세요.','"홈 화면에 추가"나 "앱 설치"를 누르세요.']:['크롬이나 엣지로 이 화면을 여세요.','주소창 오른쪽의 설치 아이콘을 누르세요.'])}
@@ -483,6 +522,11 @@ $('ind').showModal()};
 $('ins').onclick=guide;$('ix').onclick=()=>$('ind').close();$('ins').hidden=window.APP.installed;window.APP.onChange(()=>$('ins').hidden=window.APP.installed);
 $('tellf').onclick=async()=>{const url=window.APP.home,d={title:'한국의 산, 등산코스 만들기',text:'다녀온 산길을 그림 블록으로 짜고 3D로 걸어 보세요.',url};if(navigator.share)try{await navigator.share(d);return}catch(e){if(e.name==='AbortError')return}
 try{await navigator.clipboard.writeText(url);toast('앱 주소를 복사했어요. 붙여 넣어 보내세요.')}catch{toast(url,9000)}};
+/* 카카오톡 안에서 짠 코스를 주소에 담아 넘겨받는다. 같은 주소를 다시 열어도 한 번만 받는다 */
+const takeIn=async()=>{const h=location.hash;if(window.APP.kakao||!h.startsWith('#take='))return;history.replaceState(null,'',location.pathname);const s=h.slice(6);if(localStorage.getItem('hike-took')===s){toast('이 코스는 이미 받았어요.');return}
+let l;try{l=await window.APP.unpack(s);if(!Array.isArray(l)||!l.length)throw 0}catch{toast('코스를 받지 못했어요. 카카오톡에서 다시 옮겨 주세요.',6000);return}
+const had=D.courses.length;for(const c of l.slice(0,50).reverse())await $('pick').onchange({target:{value:'',files:[{text:async()=>JSON.stringify({...c,kind:'hike-course'})}]}});const n=D.courses.length-had;if(n)try{localStorage.setItem('hike-took',s)}catch{}if(!$('dlg').open)home();toast(n?`카카오톡에서 만든 코스 ${n}개를 가져왔어요.`:'코스를 받지 못했어요. 카카오톡에서 다시 옮겨 주세요.',6000)};
+addEventListener('load',()=>setTimeout(takeIn,0));
 const hot=null;hot?.snapshot?.(()=>D);
 if(hot?.ready)hot.ready(boot);else boot(hot?.data);
 }</script></body></html>
