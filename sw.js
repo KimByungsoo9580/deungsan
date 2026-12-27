@@ -1,5 +1,5 @@
 /* 인터넷이 없어도 열리게 한다. 인터넷이 있으면 늘 새 화면을 먼저 받는다 */
-const V='hike-226a9cbcd3',FONT='hike-font-1',FILES=["./", "index.html", "walk.html", "app.js", "three.min.js", "fonts.css", "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png", "manifest.webmanifest"];
+const V='hike-b44d1fcb91',FONT='hike-font-1',FILES=["./", "index.html", "walk.html", "app.js", "three.min.js", "fonts.css", "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png", "manifest.webmanifest"];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('hike-')&&k!==V&&k!==FONT).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method!=='GET'||u.origin!==location.origin)return;
